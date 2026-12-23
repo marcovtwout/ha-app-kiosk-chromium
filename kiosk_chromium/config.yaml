@@ -10,9 +10,3 @@ arch:
   - aarch64
 boot: manual
 init: false
-map:
-  - share:rw
-options:
-  message: "Hello world..."
-schema:
-  message: "str?"
