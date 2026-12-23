@@ -10,3 +10,12 @@ arch:
   - aarch64
 boot: manual
 init: false  # the base image has its own init (s6-overlay)
+options:
+  start_url: http://localhost/
+  display_rotation: normal
+  display_scale: 1
+schema:
+  start_url: url
+  display_rotation: list(normal|90|180|270)
+  display_scale: float(0.5,3)
+  display_device: "match(^[A-Za-z0-9-]*$)?"

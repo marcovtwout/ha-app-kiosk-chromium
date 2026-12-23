@@ -1,0 +1,19 @@
+# Names and descriptions of the app options.
+configuration:
+  start_url:
+    name: Start URL
+    description: >-
+      For example http://localhost/my-dashboard. Since version 2026.8, new installations of
+      Home Assistant OS use port 80. Older installations keep port 8123: use
+      http://localhost:8123/my-dashboard.
+  display_rotation:
+    name: Display rotation
+    description: Counterclockwise, in degrees.
+  display_scale:
+    name: Display scale
+    description: Between 0.5 and 3. Use a point as decimal separator, for example 1.5.
+  display_device:
+    name: Display device
+    description: >-
+      Leave empty to use the first connected display.
+      The names are in the log, for example HDMI-A-1.
