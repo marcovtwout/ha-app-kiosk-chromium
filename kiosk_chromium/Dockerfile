@@ -7,6 +7,7 @@ FROM ${BUILD_FROM}
 ARG BUILD_VERSION
 
 # labwc, seatd               Wayland compositor, and its access to the hardware
+# wlr-randr                  rotation and scale of the display
 # dbus                       connection between the programs of the session
 # mesa-dri-gallium           graphics drivers
 # font-noto                  font
@@ -16,7 +17,7 @@ ARG BUILD_VERSION
 # Without version numbers: Alpine removes old versions, so a pinned one breaks the build later.
 # hadolint ignore=DL3018
 RUN apk add --no-cache \
-      labwc seatd \
+      labwc seatd wlr-randr \
       dbus \
       mesa-dri-gallium font-noto \
       python3 \

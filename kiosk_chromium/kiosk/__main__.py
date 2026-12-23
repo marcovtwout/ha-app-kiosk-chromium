@@ -6,6 +6,8 @@ import signal
 import sys
 
 from .context import KioskError
+from .devices.display import Display
+from .options import from_environment
 
 log = logging.getLogger(__name__)
 
@@ -15,6 +17,13 @@ async def run() -> None:
     # When the app stops, cancel this task
     cancel = asyncio.current_task().cancel
     asyncio.get_running_loop().add_signal_handler(signal.SIGTERM, cancel)
+
+    # Options, from run.sh
+    options = from_environment()
+
+    # Display
+    display = Display(options)
+    await display.configure()
 
     log.info("Kiosk started")
     await asyncio.Event().wait()

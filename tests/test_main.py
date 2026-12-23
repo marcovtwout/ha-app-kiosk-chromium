@@ -3,6 +3,7 @@
 import asyncio
 import os
 import signal
+from unittest.mock import Mock
 
 import pytest
 
@@ -13,18 +14,15 @@ from kiosk.context import KioskError
 def test_stop_signal_is_a_normal_stop(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
-    real_run = kiosk_main.run
+    async def configure(_display: object) -> None:
+        os.kill(os.getpid(), signal.SIGTERM)
+        await asyncio.sleep(5)
 
-    async def run_and_stop() -> None:
-        asyncio.get_running_loop().call_later(
-            0.05, os.kill, os.getpid(), signal.SIGTERM
-        )
-        await real_run()
-
-    monkeypatch.setattr(kiosk_main, "run", run_and_stop)
+    monkeypatch.setattr(kiosk_main, "from_environment", Mock())
+    monkeypatch.setattr(kiosk_main.Display, "configure", configure)
     with caplog.at_level("INFO"):
         assert kiosk_main.main() == 0
-    assert caplog.messages == ["Kiosk started", "Stopping"]
+    assert caplog.messages == ["Stopping"]
 
 
 @pytest.mark.parametrize(
