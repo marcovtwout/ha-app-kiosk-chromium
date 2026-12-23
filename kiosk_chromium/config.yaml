@@ -9,4 +9,4 @@ url: https://github.com/marcovtwout/ha-app-kiosk-chromium
 arch:
   - aarch64
 boot: manual
-init: false
+init: false  # the base image has its own init (s6-overlay)
