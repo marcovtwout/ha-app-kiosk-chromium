@@ -10,6 +10,9 @@ arch:
   - aarch64
 boot: manual
 init: false  # the base image has its own init (s6-overlay)
+host_network: true  # udev events: without them, touch is dead after the monitor reconnects
+audio: true
+udev: true  # libinput and wlroots need the udev database of the host
 options:
   start_url: http://localhost/
   display_rotation: normal
@@ -19,3 +22,18 @@ schema:
   display_rotation: list(normal|90|180|270)
   display_scale: float(0.5,3)
   display_device: "match(^[A-Za-z0-9-]*$)?"
+# Graphics and input (touchscreen, mouse, keyboard). The numbers differ per device: Linux uses event0
+# to event31. Paths that do not exist are ignored. Only full_access can replace this list, but that
+# gives access to all hardware.
+devices:
+  [
+    /dev/dri/card0, /dev/dri/card1, /dev/dri/renderD128,
+    /dev/input/event0, /dev/input/event1, /dev/input/event2, /dev/input/event3,
+    /dev/input/event4, /dev/input/event5, /dev/input/event6, /dev/input/event7,
+    /dev/input/event8, /dev/input/event9, /dev/input/event10, /dev/input/event11,
+    /dev/input/event12, /dev/input/event13, /dev/input/event14, /dev/input/event15,
+    /dev/input/event16, /dev/input/event17, /dev/input/event18, /dev/input/event19,
+    /dev/input/event20, /dev/input/event21, /dev/input/event22, /dev/input/event23,
+    /dev/input/event24, /dev/input/event25, /dev/input/event26, /dev/input/event27,
+    /dev/input/event28, /dev/input/event29, /dev/input/event30, /dev/input/event31,
+  ]
