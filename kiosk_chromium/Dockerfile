@@ -6,13 +6,24 @@ FROM ${BUILD_FROM}
 # the packages of the previous version.
 ARG BUILD_VERSION
 
-# seatd                      access to the display and input devices without root
+# labwc, seatd               Wayland compositor, and its access to the hardware
+# dbus                       connection between the programs of the session
+# mesa-dri-gallium           graphics drivers
+# font-noto                  font
+# python3                    the code in /opt/kiosk
+# su-exec                    starts the session as user "kiosk"
 #
 # Without version numbers: Alpine removes old versions, so a pinned one breaks the build later.
 # hadolint ignore=DL3018
 RUN apk add --no-cache \
-      seatd \
+      labwc seatd \
+      dbus \
+      mesa-dri-gallium font-noto \
+      python3 \
+      su-exec \
  && adduser -D -H -h /tmp/kiosk -s /sbin/nologin kiosk
 
 COPY rootfs /
+COPY kiosk /opt/kiosk
+ENV PYTHONPATH=/opt PYTHONUNBUFFERED=1
 CMD ["/run.sh"]

@@ -1,0 +1,49 @@
+"""Start and stop of the kiosk."""
+
+import asyncio
+import logging
+import signal
+import sys
+
+from .context import KioskError
+
+log = logging.getLogger(__name__)
+
+
+async def run() -> None:
+    """Run the kiosk until the app is stopped."""
+    # When the app stops, cancel this task
+    cancel = asyncio.current_task().cancel
+    asyncio.get_running_loop().add_signal_handler(signal.SIGTERM, cancel)
+
+    log.info("Kiosk started")
+    await asyncio.Event().wait()
+
+
+def main() -> int:
+    """Run the kiosk and return the exit code: 0 after a normal stop, 1 after an error.
+
+    "except*" also looks inside the error of a task group, which can hold several errors.
+    """
+    logging.basicConfig(  # same format as bashio in run.sh
+        level=logging.INFO,
+        format="[%(asctime)s] %(levelname)s: %(message)s",
+        datefmt="%H:%M:%S",
+    )
+
+    exit_code = 1
+    try:
+        asyncio.run(run())
+    except* asyncio.CancelledError:
+        log.info("Stopping")
+        exit_code = 0
+    except* KioskError as group:
+        for err in group.exceptions:
+            log.error("%s", err)
+    except* Exception:
+        log.exception("Unexpected error")
+    return exit_code
+
+
+if __name__ == "__main__":
+    sys.exit(main())

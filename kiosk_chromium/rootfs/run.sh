@@ -5,6 +5,12 @@
 #   export_options       read the options of the app
 #   prepare_unix_user    create the directories of user "kiosk", and give it access to the graphics devices
 #   start_seatd          give labwc access to the display and input devices without root
+#
+# As user "kiosk", it runs the kiosk:
+#   start_session        run labwc, which starts the Python code in /opt/kiosk
+#
+# Python gets the options as environment variables: KIOSK_*.
+# When the session ends by itself, something went wrong. The script then exits with an error too.
 
 # ---------- Functions ----------
 
@@ -53,6 +59,11 @@ start_seatd() {
     export LIBSEAT_BACKEND=seatd
 }
 
+# Run labwc, with the Python code as its session: when Python stops, labwc stops too.
+start_session() {
+    su-exec kiosk dbus-run-session -- labwc -S "python3 -m kiosk" || true
+}
+
 # ---------- Start ----------
 
 bashio::log.info "Starting Kiosk Chromium"
@@ -60,3 +71,6 @@ bashio::log.info "Starting Kiosk Chromium"
 export_options
 prepare_unix_user
 start_seatd
+start_session
+
+bashio::exit.nok "The kiosk stopped unexpectedly"  # a normal stop never gets here
