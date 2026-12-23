@@ -3,6 +3,7 @@
 import asyncio
 import os
 import signal
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock
 
 import pytest
@@ -24,6 +25,30 @@ def test_stop_signal_is_a_normal_stop(
     with caplog.at_level("INFO"):
         assert kiosk_main.main() == 0
     assert caplog.messages == ["Stopping"]
+
+
+@pytest.fixture
+def fakes(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
+    """Replace all parts of the kiosk, to test only how run() connects them."""
+    fakes = SimpleNamespace(
+        options=Mock(start_url="http://ha.test/"),
+        display=AsyncMock(),
+        launch=AsyncMock(),
+    )
+    for name, result in (
+        ("from_environment", fakes.options),
+        ("Display", fakes.display),
+    ):
+        monkeypatch.setattr(kiosk_main, name, Mock(return_value=result))
+    monkeypatch.setattr(kiosk_main, "launch", fakes.launch)
+    return fakes
+
+
+async def test_run_starts_all_parts(fakes: SimpleNamespace) -> None:
+    await kiosk_main.run()
+    fakes.display.configure.assert_awaited_once()
+    fakes.display.turn_on.assert_awaited_once()
+    fakes.launch.start.assert_awaited_once()
 
 
 @pytest.mark.parametrize(

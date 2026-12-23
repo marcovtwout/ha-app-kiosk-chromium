@@ -9,6 +9,8 @@
   <core><autoEnableOutputs>no</autoEnableOutputs></core>
   <!-- Touch follows the display, also when rotated. No mouse emulation: Chromium gets real touch events. -->
   <touch mapToOutput="@DISPLAY@" mouseEmulation="no" />
+  <!-- No title bar on the maximized app window, see window_flags() in chromium/flags.py. -->
+  <theme><maximizedDecoration>none</maximizedDecoration></theme>
   <!-- Hide the pointer as soon as a window opens. A mouse movement shows it again. -->
   <windowRules>
     <windowRule identifier="*"><action name="HideCursor" /></windowRule>

@@ -5,6 +5,7 @@ import logging
 import signal
 import sys
 
+from .chromium import launch
 from .context import KioskError
 from .devices.display import Display
 from .options import from_environment
@@ -13,7 +14,10 @@ log = logging.getLogger(__name__)
 
 
 async def run() -> None:
-    """Run the kiosk until the app is stopped."""
+    """Run the kiosk until the app is stopped.
+
+    When one task fails, the task group cancels the others and passes on the error.
+    """
     # When the app stops, cancel this task
     cancel = asyncio.current_task().cancel
     asyncio.get_running_loop().add_signal_handler(signal.SIGTERM, cancel)
@@ -26,8 +30,9 @@ async def run() -> None:
     await display.configure()
     await display.turn_on()
 
-    log.info("Kiosk started")
-    await asyncio.Event().wait()
+    async with asyncio.TaskGroup() as tasks:
+        await launch.start(options.start_url, tasks)
+        log.info("Kiosk started")
 
 
 def main() -> int:

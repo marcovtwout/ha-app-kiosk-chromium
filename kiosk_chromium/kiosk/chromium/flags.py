@@ -1,0 +1,23 @@
+"""Configuration of Chromium: its flags."""
+
+
+def window_flags(url: str) -> list[str]:
+    """Return the flags for the window: maximized, without tabs and address bar.
+
+    Not --kiosk, because labwc draws a fullscreen window on top of the on-screen keyboard.
+    """
+    return [f"--app={url}", "--start-maximized"]
+
+
+def build_flags(url: str) -> list[str]:
+    """Return all flags for Chromium."""
+    return [
+        *window_flags(url),
+        "--ozone-platform=wayland",
+        # No windows and bars that make no sense on a kiosk.
+        "--no-first-run",
+        "--noerrdialogs",
+        "--hide-crash-restore-bubble",
+        # A container has little shared memory.
+        "--disable-dev-shm-usage",
+    ]

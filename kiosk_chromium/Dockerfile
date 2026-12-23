@@ -6,6 +6,7 @@ FROM ${BUILD_FROM}
 # the packages of the previous version.
 ARG BUILD_VERSION
 
+# chromium                   the browser
 # labwc, seatd               Wayland compositor, and its access to the hardware
 # wlopm, wlr-randr           turn the display on and off; rotation and scale
 # dbus                       connection between the programs of the session
@@ -17,6 +18,7 @@ ARG BUILD_VERSION
 # Without version numbers: Alpine removes old versions, so a pinned one breaks the build later.
 # hadolint ignore=DL3018
 RUN apk add --no-cache \
+      chromium \
       labwc seatd wlopm wlr-randr \
       dbus \
       mesa-dri-gallium font-noto \
