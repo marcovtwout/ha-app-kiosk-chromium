@@ -1,0 +1,18 @@
+# https://contributors.home-assistant.io/apps/reference/configuration/
+name: Kiosk Chromium
+version: "0.9.0"
+slug: kiosk_chromium
+description: >-
+  Run the Chromium browser on the Home Assistant device you already use,
+  and show your dashboards on a touchscreen connected to it
+url: https://github.com/marcovtwout/ha-app-kiosk-chromium
+arch:
+  - aarch64
+boot: manual
+init: false
+map:
+  - share:rw
+options:
+  message: "Hello world..."
+schema:
+  message: "str?"
