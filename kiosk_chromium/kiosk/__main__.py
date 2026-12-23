@@ -24,6 +24,7 @@ async def run() -> None:
     # Display
     display = Display(options)
     await display.configure()
+    await display.turn_on()
 
     log.info("Kiosk started")
     await asyncio.Event().wait()

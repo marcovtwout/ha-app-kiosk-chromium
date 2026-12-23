@@ -1,7 +1,24 @@
-"""The display: rotation and scale."""
+"""The display: rotation, scale, and turning it on.
 
+It can be off in two ways. In standby, the output is still enabled: wlopm turns it on and off.
+When the monitor disconnects, labwc disables the output: wlr-randr enables it again.
+
+Only the kernel (/sys) tells whether the display is really on. A command that succeeds is no proof.
+"""
+
+import asyncio
+import logging
+from pathlib import Path
+
+from ..context import KioskError
 from ..options import Options
 from ..process import run
+
+log = logging.getLogger(__name__)
+
+SYSFS = Path("/sys/class/drm")
+ATTEMPTS = 20
+STABLE_SECONDS = 3
 
 
 class Display:
@@ -10,8 +27,24 @@ class Display:
     def __init__(self, options: Options) -> None:
         self._options = options
 
+    def _read(self, name: str) -> str:
+        """Read a property of the display from the kernel."""
+        paths = list(SYSFS.glob(f"card*-{self._options.display_device}/{name}"))
+        if len(paths) != 1:
+            raise KioskError(
+                f"Cannot read the status of display {self._options.display_device}"
+            )
+        return paths[0].read_text(encoding="ascii").strip()
+
+    def is_on(self) -> bool:
+        """Return whether the display is really on, according to the kernel."""
+        return self._read("enabled") == "enabled" and self._read("dpms") == "On"
+
     async def configure(self) -> None:
-        """Enable the output of the display, with the rotation and scale from the options."""
+        """Enable the output of the display, with the rotation and scale from the options.
+
+        Needed at the start and when the monitor returns: labwc never enables an output by itself.
+        """
         options = self._options
         await run(
             "wlr-randr",
@@ -19,3 +52,39 @@ class Display:
             *("--transform", options.display_rotation),
             *("--scale", options.display_scale),
         )
+
+    async def turn_on(self) -> None:
+        """Turn the display on, and check until it stays on.
+
+        Some monitors disconnect once more while they wake up, and labwc then disables the output.
+        Turning the display on once is not enough for those.
+        """
+        stable = 0
+        for _ in range(ATTEMPTS):
+            if self.is_on():
+                stable += 1
+                if stable == STABLE_SECONDS:
+                    log.info("Display %s is on", self._options.display_device)
+                    return
+            else:
+                stable = 0
+                await self._try_to_turn_on()
+            await asyncio.sleep(1)
+        raise KioskError(
+            f"Display {self._options.display_device} did not turn on after {ATTEMPTS} attempts"
+        )
+
+    async def _try_to_turn_on(self) -> None:
+        """Turn the display on once.
+
+        An error is not fatal: the monitor may be disconnected for a moment, and the next attempt
+        can still work.
+        """
+        display = self._options.display_device
+        try:
+            if self._read("enabled") == "enabled":
+                await run("wlopm", "--on", display)
+            else:
+                await self.configure()
+        except KioskError as err:
+            log.info("%s, trying again", err)
