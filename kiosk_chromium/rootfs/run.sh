@@ -3,7 +3,9 @@
 #
 # As root, it prepares everything:
 #   export_options       read the options of the app
+#   select_display       wait until the display is connected
 #   prepare_unix_user    create the directories of user "kiosk", and give it access to the graphics devices
+#   write_labwc_config   put the name of the display in the settings of labwc
 #   start_seatd          give labwc access to the display and input devices without root
 #
 # As user "kiosk", it runs the kiosk:
@@ -30,6 +32,45 @@ export_options() {
         "display_scale=${KIOSK_DISPLAY_SCALE} display_device=${KIOSK_DISPLAY_DEVICE:-(first connected)}"
 }
 
+# Look for a connected display and set KIOSK_DISPLAY_DEVICE to its name.
+# When the display is set in the options, only that one counts.
+find_display() {
+    local connector name
+
+    for connector in /sys/class/drm/card*-*; do
+        name=${connector##*/card?-} # /sys/class/drm/card1-HDMI-A-1 becomes HDMI-A-1
+        if [[ -n "${KIOSK_DISPLAY_DEVICE}" && "${KIOSK_DISPLAY_DEVICE}" != "${name}" ]]; then
+            continue
+        fi
+        if [[ "$(<"${connector}/status")" == "connected" ]]; then
+            KIOSK_DISPLAY_DEVICE=${name}
+            return 0
+        fi
+    done
+    return 1
+}
+
+# Wait until the display is connected. Never fall back to another one than in the options.
+select_display() {
+    local connector
+    local wait_seconds=300 # after a power failure, a monitor may need more time than this device
+    local wanted=${KIOSK_DISPLAY_DEVICE:-any display}
+    local end=$((SECONDS + wait_seconds))
+
+    for connector in /sys/class/drm/card*-*; do
+        bashio::log.info "Display ${connector##*/card?-} is $(<"${connector}/status")"
+    done
+
+    bashio::log.info "Waiting up to ${wait_seconds} seconds for ${wanted}"
+    until find_display; do
+        if ((SECONDS >= end)); then
+            bashio::exit.nok "Not connected after ${wait_seconds} seconds: ${wanted}"
+        fi
+        sleep 2
+    done
+    bashio::log.info "Using display ${KIOSK_DISPLAY_DEVICE}"
+}
+
 # Create the directories of user "kiosk" and give it access to the graphics devices.
 prepare_unix_user() {
     local gid gids group
@@ -47,6 +88,11 @@ prepare_unix_user() {
         fi
         addgroup kiosk "${group}"
     done
+}
+
+# Fill in the name of the display in the settings of labwc.
+write_labwc_config() {
+    sed "s/@DISPLAY@/${KIOSK_DISPLAY_DEVICE}/" /etc/xdg/labwc/rc.xml.tpl > /etc/xdg/labwc/rc.xml
 }
 
 # Start seatd. It gives labwc access to the display and input devices without root.
@@ -69,7 +115,9 @@ start_session() {
 bashio::log.info "Starting Kiosk Chromium"
 
 export_options
+select_display
 prepare_unix_user
+write_labwc_config
 start_seatd
 start_session
 
