@@ -1,0 +1,25 @@
+# Python tooling for development.
+#
+# Set up:  uv venv --python 3.14 && uv pip install --group dev
+# Check:   .venv/bin/ruff check && .venv/bin/ruff format --check && .venv/bin/pytest
+
+[dependency-groups]
+dev = [
+  "pytest~=9.2.0",
+  "pytest-asyncio~=1.5.0",
+  "ruff~=0.17.8",
+]
+
+[tool.ruff]
+target-version = "py314" # Alpine 3.24 has Python 3.14
+src = ["kiosk_chromium"]
+
+[tool.ruff.lint]
+select = ["ASYNC", "B", "E", "F", "I", "RUF", "SIM", "UP"]
+ignore = ["E501"] # line length: ruff format takes care of code, comments may be longer
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+pythonpath = ["kiosk_chromium"]
+testpaths = ["tests"]
