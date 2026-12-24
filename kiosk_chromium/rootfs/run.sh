@@ -78,6 +78,10 @@ prepare_unix_user() {
     export HOME=/tmp/kiosk XDG_RUNTIME_DIR=/tmp/runtime
     install -d -o kiosk -g kiosk -m 700 "${HOME}" "${XDG_RUNTIME_DIR}"
 
+    # The browser profile. User "kiosk" may enter /data, but not list its files.
+    chmod o+x /data
+    install -d -o kiosk -g kiosk -m 700 /data/chromium
+
     # labwc and Chromium open these devices themselves. The group ids come from the host.
     gids=$(stat -c %g /dev/dri/card* /dev/dri/renderD* | sort -u)
     for gid in ${gids}; do

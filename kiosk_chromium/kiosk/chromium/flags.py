@@ -1,4 +1,9 @@
-"""Configuration of Chromium: its flags."""
+"""Configuration of Chromium: its flags, and the directory of the profile."""
+
+from pathlib import Path
+
+# /data is the only directory that survives a restart of the app.
+PROFILE = Path("/data/chromium")
 
 
 def window_flags(url: str) -> list[str]:
@@ -14,6 +19,9 @@ def build_flags(url: str) -> list[str]:
     return [
         *window_flags(url),
         "--ozone-platform=wayland",
+        # Stay logged in after a restart, but start with an empty cache.
+        f"--user-data-dir={PROFILE}",
+        "--disk-cache-dir=/tmp/chromium-cache",
         # No windows and bars that make no sense on a kiosk.
         "--no-first-run",
         "--noerrdialogs",
