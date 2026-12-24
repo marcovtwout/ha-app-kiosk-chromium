@@ -24,9 +24,11 @@ class FakeDisplay:
         self.drops_out_after: list[int] = []
         self.works = True
         self.failures = 0
+        self.events: dict[int, tuple[str, str, str]] = {}
         self.set("Off", "disabled")
 
-    def set(self, dpms: str, enabled: str) -> None:
+    def set(self, dpms: str, enabled: str, status: str = "connected") -> None:
+        (self.path / "status").write_text(f"{status}\n")
         (self.path / "dpms").write_text(f"{dpms}\n")
         (self.path / "enabled").write_text(f"{enabled}\n")
 
@@ -42,6 +44,10 @@ class FakeDisplay:
 
     async def sleep(self, _delay: float) -> None:
         self.seconds += 1
+        if self.seconds in self.events:
+            self.set(*self.events[self.seconds])
+        if self.seconds == 30:
+            raise asyncio.CancelledError
         if self.seconds in self.drops_out_after:
             self.set("Off", "disabled")
 
@@ -150,3 +156,70 @@ async def test_commands_wait_for_each_other(
     await asyncio.gather(display.turn_on(), display.turn_off())
     assert fake.commands == ["wlopm --on HDMI-A-1", "wlopm --off HDMI-A-1"]
     assert not display.is_on()
+
+
+ON = ("On", "enabled", "connected")
+UNPLUGGED = ("Off", "disabled", "disconnected")
+BACK = ("Off", "disabled", "connected")
+
+
+async def watch(display: Display) -> None:
+    """Follow the display for 30 (fake) seconds."""
+    with pytest.raises(asyncio.CancelledError):
+        await display.watch()
+
+
+async def test_watch_turns_on_when_the_monitor_returns(
+    fake: FakeDisplay, display: Display, caplog: pytest.LogCaptureFixture
+) -> None:
+    fake.set(*ON)
+    display._last_on = True
+    fake.events = {5: UNPLUGGED, 15: BACK}
+    with caplog.at_level("INFO"):
+        await watch(display)
+    assert fake.commands == [CONFIGURE]
+    assert caplog.messages == ["Display HDMI-A-1 is off", "Display HDMI-A-1 is on"]
+
+
+async def test_watch_ignores_a_short_disconnect(
+    fake: FakeDisplay, display: Display, caplog: pytest.LogCaptureFixture
+) -> None:
+    fake.set(*ON)
+    display._last_on = True
+    fake.events = {5: UNPLUGGED, 7: ON}
+    with caplog.at_level("INFO"):
+        await watch(display)
+    assert fake.commands == []
+    assert caplog.messages == []
+
+
+async def test_watch_reports_nothing_during_a_command(
+    fake: FakeDisplay, display: Display
+) -> None:
+    fake.set(*ON)
+    display._last_on = True
+    fake.events = {5: UNPLUGGED}
+    async with display._lock:
+        await watch(display)
+    assert display._last_on is True
+
+
+async def test_watch_leaves_the_display_off(
+    fake: FakeDisplay, display: Display
+) -> None:
+    fake.set(*ON)
+    await display.turn_off()
+    fake.commands.clear()
+    fake.events = {5: UNPLUGGED, 7: BACK}
+    await watch(display)
+    assert fake.commands == []
+    assert display._last_on is False
+
+
+async def test_watch_continues_after_a_failure(
+    fake: FakeDisplay, display: Display, caplog: pytest.LogCaptureFixture
+) -> None:
+    display._last_on = True
+    fake.works = False
+    await watch(display)
+    assert "did not turn on after 20 attempts" in caplog.text

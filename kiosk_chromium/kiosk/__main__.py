@@ -35,6 +35,7 @@ async def run() -> None:
 
     async with asyncio.TaskGroup() as tasks:
         await launch.start(options.start_url, tasks)
+        tasks.create_task(display.watch())
         log.info("Kiosk started")
 
 

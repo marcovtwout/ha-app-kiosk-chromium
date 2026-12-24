@@ -27,6 +27,8 @@ class Display:
     def __init__(self, options: Options) -> None:
         self._options = options
         self._lock = asyncio.Lock()  # turning on and off wait for each other
+        self._last_on: bool | None = None  # the last known state; None: not known yet
+        self._wanted_on = True  # what the last command asked for
 
     def _read(self, name: str) -> str:
         """Read a property of the display from the kernel."""
@@ -61,12 +63,13 @@ class Display:
         Turning the display on once is not enough for those.
         """
         async with self._lock:
+            self._wanted_on = True
             stable = 0
             for _ in range(ATTEMPTS):
                 if self.is_on():
                     stable += 1
                     if stable == STABLE_SECONDS:
-                        log.info("Display %s is on", self._options.display_device)
+                        self._report(True)
                         return
                 else:
                     stable = 0
@@ -94,6 +97,39 @@ class Display:
     async def turn_off(self) -> None:
         """Turn the display off. It stays off until someone turns it on."""
         async with self._lock:
+            self._wanted_on = False
             if self.is_on():
                 await run("wlopm", "--off", self._options.display_device)
-                log.info("Display %s is off", self._options.display_device)
+            self._report(self.is_on())
+
+    def _report(self, on: bool) -> None:
+        """Remember the state of the display. When it is new, log it."""
+        if on == self._last_on:
+            return
+        self._last_on = on
+        log.info(
+            "Display %s is %s", self._options.display_device, "on" if on else "off"
+        )
+
+    async def watch(self) -> None:
+        """Follow the display. Its state also changes with the monitor's own button or a loose cable.
+
+        - Some monitors disconnect for a moment in standby, so a new state only counts when it stays.
+        - labwc does not turn the display back on when the monitor returns, so this function does.
+        """
+        changed = 0
+        while True:
+            await asyncio.sleep(1)
+            if self._lock.locked():
+                continue  # A command is busy, and reports the new state itself.
+
+            on = self.is_on()
+            changed = changed + 1 if on != self._last_on else 0
+            if changed == STABLE_SECONDS:
+                self._report(on)
+
+            if not on and self._wanted_on and self._read("status") == "connected":
+                try:
+                    await self.turn_on()
+                except KioskError as err:
+                    log.error("%s", err)
