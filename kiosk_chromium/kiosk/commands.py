@@ -3,6 +3,7 @@
 import logging
 
 from .context import Context, KioskError
+from .options import resolve_url
 
 log = logging.getLogger(__name__)
 
@@ -15,6 +16,8 @@ async def handle_command(ctx: Context, name: str, value: str) -> None:
                 await ctx.display.turn_on()
             case "display", "OFF":
                 await ctx.display.turn_off()
+            case "url", _:
+                await ctx.tab.navigate(resolve_url(ctx.options.start_url, value))
             case _:
                 log.warning("Unknown command for %s: %.50r", name, value)
     except KioskError as err:

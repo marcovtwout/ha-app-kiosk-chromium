@@ -10,6 +10,7 @@ from .commands import handle_command
 from .context import Context, KioskError
 from .devices.display import Display
 from .mqtt.client import MqttClient, load_broker
+from .mqtt.discovery import state_url
 from .options import from_environment
 
 log = logging.getLogger(__name__)
@@ -41,13 +42,15 @@ async def run() -> None:
     await launch.wait_for_url(options.start_url)
 
     async with asyncio.TaskGroup() as tasks:
-        await launch.start(options.start_url, tasks)
+        tab = await launch.start(
+            options.start_url, tasks, on_url=lambda url: publish("url", state_url(url))
+        )
         tasks.create_task(display.watch())
         tasks.create_task(display.wake_on_touch())
         log.info("Kiosk started")
 
         if mqtt:
-            ctx = Context(display)
+            ctx = Context(options, display, tab)
             mqtt.start(
                 lambda name, value: tasks.create_task(handle_command(ctx, name, value))
             )

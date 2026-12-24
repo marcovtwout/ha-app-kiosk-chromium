@@ -121,5 +121,5 @@ async def test_start_cleans_the_profile_and_watches_chromium(
     error = pytest.RaisesExc(KioskError, match="exited unexpectedly with exit code 5")
     with pytest.RaisesGroup(error):
         async with asyncio.TaskGroup() as tasks:
-            await launch.start("http://ha.test/", tasks)
+            await launch.start("http://ha.test/", tasks, on_url=Mock())
     clean_profile.assert_called_once()

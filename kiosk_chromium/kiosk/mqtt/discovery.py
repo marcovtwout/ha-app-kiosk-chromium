@@ -24,5 +24,20 @@ def discovery_payload() -> dict[str, Any]:
                 "state_topic": f"{TOPIC}/display/state",
                 "command_topic": f"{TOPIC}/display/set",
             },
+            "url": {
+                "platform": "text",
+                "name": "URL",
+                "unique_id": f"{TOPIC}_url",
+                "state_topic": f"{TOPIC}/url/state",
+                "command_topic": f"{TOPIC}/url/set",
+            },
         },
     }
+
+
+def state_url(url: str) -> str:
+    """Shorten a URL for Home Assistant, which allows 255 characters.
+
+    The part after ? or # may contain a login code, so leave it out.
+    """
+    return url.split("?")[0].split("#")[0][:255]

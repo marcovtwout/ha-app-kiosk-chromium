@@ -3,6 +3,7 @@
 import asyncio
 import logging
 import os
+from collections.abc import Callable
 
 from ..context import KioskError
 from .devtools import DevTools
@@ -47,7 +48,9 @@ async def wait_for_url(url: str) -> None:
         raise KioskError(f"The start URL still gives server error {status}")
 
 
-async def start(url: str, tasks: asyncio.TaskGroup) -> MainTab:
+async def start(
+    url: str, tasks: asyncio.TaskGroup, on_url: Callable[[str], None]
+) -> MainTab:
     """Start Chromium with this page, connect to it and return its tab."""
     clean_profile()
     process, read_fd, write_fd = await start_process(build_flags(url))
@@ -56,7 +59,7 @@ async def start(url: str, tasks: asyncio.TaskGroup) -> MainTab:
     devtools = DevTools(tasks)
     await devtools.connect(read_fd, write_fd)
 
-    tab = MainTab(devtools)
+    tab = MainTab(devtools, on_url)
     await tab.attach()
     return tab
 

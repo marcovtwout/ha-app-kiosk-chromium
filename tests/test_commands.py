@@ -8,11 +8,18 @@ import pytest
 from kiosk.commands import handle_command
 from kiosk.context import Context, KioskError
 from kiosk.mqtt.discovery import discovery_payload
+from kiosk.options import Options
 
 
 @pytest.fixture
 def ctx() -> Context:
-    return Context(display=AsyncMock())
+    options = Options(
+        start_url="http://ha.test/start/0",
+        display_device="DP-1",
+        display_rotation="normal",
+        display_scale="1",
+    )
+    return Context(options, display=AsyncMock(), tab=AsyncMock())
 
 
 @pytest.mark.parametrize(
@@ -41,7 +48,7 @@ async def test_unknown_command(
 async def test_every_entity_has_a_command(
     ctx: Context, caplog: pytest.LogCaptureFixture
 ) -> None:
-    values = {"switch": "ON"}
+    values = {"switch": "ON", "text": "/page"}
     for name, entity in discovery_payload()["components"].items():
         await handle_command(ctx, name, values[entity["platform"]])
     assert caplog.messages == []
@@ -53,3 +60,16 @@ async def test_failing_command_is_logged(
     ctx.display.turn_on.side_effect = KioskError("No display")
     await handle_command(ctx, "display", "ON")
     assert caplog.messages == ["Command for display failed: No display"]
+
+
+async def test_url_command(ctx: Context) -> None:
+    await handle_command(ctx, "url", "/cameras")
+    ctx.tab.navigate.assert_awaited_once_with("http://ha.test/cameras")
+
+
+async def test_url_command_refuses_other_urls(
+    ctx: Context, caplog: pytest.LogCaptureFixture
+) -> None:
+    await handle_command(ctx, "url", "file:///etc/passwd")
+    ctx.tab.navigate.assert_not_called()
+    assert "Only http and https URLs are allowed" in caplog.text

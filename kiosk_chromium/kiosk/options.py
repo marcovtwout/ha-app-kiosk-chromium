@@ -2,7 +2,7 @@
 
 import os
 from dataclasses import dataclass
-from urllib.parse import urlsplit
+from urllib.parse import urljoin, urlsplit
 
 from .context import KioskError
 
@@ -28,6 +28,14 @@ def from_environment() -> Options:
     if not is_web_url(options.start_url):
         raise KioskError("Option start_url must start with http:// or https://")
     return options
+
+
+def resolve_url(base: str, value: str) -> str:
+    """Return the full URL: empty is the start URL (base), a path is on the same server."""
+    url = urljoin(base, value)
+    if not is_web_url(url):
+        raise KioskError("Only http and https URLs are allowed")
+    return url
 
 
 def is_web_url(url: str) -> bool:

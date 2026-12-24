@@ -8,6 +8,7 @@ The DevTools protocol calls a tab or window a "target" of the type "page".
 
 import asyncio
 import logging
+from collections.abc import Callable
 
 from .devtools import DevTools, DevToolsError, Message
 
@@ -17,8 +18,9 @@ log = logging.getLogger(__name__)
 class MainTab:
     """The tab that the kiosk shows."""
 
-    def __init__(self, devtools: DevTools) -> None:
+    def __init__(self, devtools: DevTools, on_url: Callable[[str], None]) -> None:
         self._devtools = devtools
+        self._on_url = on_url
         self._target_id = ""
         self._session = ""
         self._closed: set[str] = set()  # new windows that are already closed again
@@ -63,10 +65,11 @@ class MainTab:
             await self.reload()
 
     async def _on_target_changed(self, event: Message) -> None:
-        """Open the page of a new window in the main tab."""
+        """Report a new URL. Open the page of a new window in the main tab."""
         target = event["targetInfo"]
         target_id = target["targetId"]
         if target_id == self._target_id:
+            self._on_url(target["url"])
             return
 
         if target["type"] != "page":
