@@ -1,1 +1,1 @@
-"""Chromium: start it, and watch it."""
+"""Chromium: start it, and control it."""
