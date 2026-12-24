@@ -3,4 +3,8 @@
 # The keyboard appears by itself when a text field is active, but only with this setting.
 gsettings set org.gnome.desktop.a11y.applications screen-keyboard-enabled true
 
+# A dark keyboard, and a dark preference for apps that ask for it.
+gsettings set org.gnome.desktop.interface color-scheme prefer-dark
+export GTK_THEME=Adwaita:dark
+
 squeekboard &
