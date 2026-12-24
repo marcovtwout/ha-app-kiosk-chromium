@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 
 import paho.mqtt.client as paho
 
-from .discovery import AVAILABILITY_TOPIC
+from .discovery import AVAILABILITY_TOPIC, TOPIC
 
 log = logging.getLogger(__name__)
 
@@ -45,7 +45,9 @@ class MqttClient:
 
     def __init__(self, broker: Broker) -> None:
         self._broker = broker
+        self._connected = False
         self._problem_logged = False
+        self._states: dict[str, str] = {}  # the last known state of each entity
 
         self._client = paho.Client()
         self._client.username_pw_set(broker.username, broker.password)
@@ -69,19 +71,35 @@ class MqttClient:
         self._client.connect_async(self._broker.host, self._broker.port)
         self._client.loop_start()
 
+    def publish(self, name: str, value: str) -> None:
+        """Send the state of an entity when it is new."""
+        if self._states.get(name) == value:
+            return
+        self._states[name] = value
+        if self._connected:
+            self._send_state(name)
+
+    def _send_state(self, name: str) -> None:
+        topic = f"{TOPIC}/{name}/state"
+        self._client.publish(topic, self._states[name], retain=True)
+
     def _on_connect(self, code: int) -> None:
-        """Tell that the kiosk is available."""
+        """Send everything again, because the broker may have lost it after a restart."""
         if code != 0:
             self._on_disconnect(paho.connack_string(code))
             return
 
         log.info("Connected to the MQTT broker")
+        self._connected = True
         self._problem_logged = False
 
         self._client.publish(AVAILABILITY_TOPIC, "online", retain=True)
+        for name in self._states:
+            self._send_state(name)
 
     def _on_disconnect(self, reason: str) -> None:
         """Log the problem once, and not at every new attempt."""
+        self._connected = False
         if not self._problem_logged:
             log.warning("No connection with the MQTT broker (%s), trying again", reason)
         self._problem_logged = True

@@ -57,6 +57,11 @@ async def test_run_starts_all_parts(fakes: SimpleNamespace) -> None:
     fakes.display.wake_on_touch.assert_awaited_once()
 
 
+async def test_run_connects_the_parts(fakes: SimpleNamespace) -> None:
+    await kiosk_main.run()
+    kiosk_main.Display.assert_called_once_with(fakes.options, fakes.mqtt.publish)
+
+
 async def test_run_without_a_broker(fakes: SimpleNamespace) -> None:
     kiosk_main.load_broker.return_value = None
     await kiosk_main.run()

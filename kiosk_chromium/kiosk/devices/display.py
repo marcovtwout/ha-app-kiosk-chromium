@@ -8,6 +8,7 @@ Only the kernel (/sys) tells whether the display is really on. A command that su
 
 import asyncio
 import logging
+from collections.abc import Callable
 from pathlib import Path
 
 from ..context import KioskError
@@ -24,8 +25,9 @@ STABLE_SECONDS = 3
 class Display:
     """The display from the options."""
 
-    def __init__(self, options: Options) -> None:
+    def __init__(self, options: Options, publish: Callable[[str, str], None]) -> None:
         self._options = options
+        self._publish = publish
         self._lock = asyncio.Lock()  # turning on and off wait for each other
         self._last_on: bool | None = None  # the last known state; None: not known yet
         self._wanted_on = True  # what the last command asked for
@@ -103,13 +105,14 @@ class Display:
             self._report(self.is_on())
 
     def _report(self, on: bool) -> None:
-        """Remember the state of the display. When it is new, log it."""
+        """Remember the state of the display. When it is new, log it and tell Home Assistant."""
         if on == self._last_on:
             return
         self._last_on = on
         log.info(
             "Display %s is %s", self._options.display_device, "on" if on else "off"
         )
+        self._publish("display", "ON" if on else "OFF")
 
     async def watch(self) -> None:
         """Follow the display. Its state also changes with the monitor's own button or a loose cable.

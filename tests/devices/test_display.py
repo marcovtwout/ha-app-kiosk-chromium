@@ -22,6 +22,7 @@ class FakeDisplay:
         self.path = path / "card1-HDMI-A-1"
         self.path.mkdir()
         self.commands: list[str] = []
+        self.publish = Mock()
         self.seconds = 0
         self.drops_out_after: list[int] = []
         self.works = True
@@ -70,7 +71,7 @@ def make_display(fake: FakeDisplay, name: str = "HDMI-A-1") -> Display:
         display_rotation="90",
         display_scale="1.5",
     )
-    return Display(options)
+    return Display(options, fake.publish)
 
 
 @pytest.fixture
@@ -149,6 +150,7 @@ async def test_turn_off(
         await display.turn_off()
     assert fake.commands == ["wlopm --off HDMI-A-1"]
     assert caplog.messages == ["Display HDMI-A-1 is off"]
+    fake.publish.assert_called_once_with("display", "OFF")
 
 
 async def test_commands_wait_for_each_other(
@@ -203,7 +205,7 @@ async def test_watch_reports_nothing_during_a_command(
     fake.events = {5: UNPLUGGED}
     async with display._lock:
         await watch(display)
-    assert display._last_on is True
+    fake.publish.assert_not_called()
 
 
 async def test_watch_leaves_the_display_off(

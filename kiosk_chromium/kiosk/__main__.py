@@ -29,9 +29,10 @@ async def run() -> None:
     options = from_environment()
     broker = load_broker()
     mqtt = MqttClient(broker) if broker else None
+    publish = mqtt.publish if mqtt else lambda _name, _value: None
 
     # Display
-    display = Display(options)
+    display = Display(options, publish)
     await display.configure()
     await display.turn_on()
 

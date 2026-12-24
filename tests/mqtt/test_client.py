@@ -70,3 +70,28 @@ async def test_logs_a_problem_once(
     assert "not authorised" in caplog.messages[0]
     assert caplog.messages[1] == "Connected to the MQTT broker"
     assert "No connection" in caplog.messages[2]
+
+
+async def test_publishes_new_states_and_all_after_a_reconnect(paho: Mock) -> None:
+    def sent() -> list[tuple[str, str]]:
+        states = [c.args for c in paho.publish.mock_calls if "/state" in c.args[0]]
+        paho.publish.reset_mock()
+        return states
+
+    client = MqttClient(BROKER)
+    client.start()
+    client.publish("display", "ON")
+    assert sent() == []
+
+    await connect(paho)
+    assert all(c.kwargs == {"retain": True} for c in paho.publish.mock_calls)
+    assert sent() == [("kiosk_chromium/display/state", "ON")]
+
+    client.publish("display", "ON")
+    assert sent() == []
+    client.publish("display", "OFF")
+    assert sent() == [("kiosk_chromium/display/state", "OFF")]
+
+    paho.on_disconnect(paho, None, 7)
+    await connect(paho)
+    assert sent() == [("kiosk_chromium/display/state", "OFF")]
