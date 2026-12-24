@@ -1,5 +1,6 @@
 """Tests for the display, with a fake /sys and without real programs."""
 
+import asyncio
 from pathlib import Path
 
 import pytest
@@ -34,7 +35,9 @@ class FakeDisplay:
         if self.failures:
             self.failures -= 1
             raise KioskError("wlr-randr failed with exit code 1")
-        if self.works:
+        if command[:2] == ("wlopm", "--off"):
+            self.set("Off", "enabled")
+        elif self.works:
             self.set("On", "enabled")
 
     async def sleep(self, _delay: float) -> None:
@@ -127,3 +130,23 @@ async def test_turn_on_gives_up(fake: FakeDisplay, display: Display) -> None:
     with pytest.raises(KioskError, match="did not turn on after 20 attempts"):
         await display.turn_on()
     assert len(fake.commands) == 20
+
+
+async def test_turn_off(
+    fake: FakeDisplay, display: Display, caplog: pytest.LogCaptureFixture
+) -> None:
+    fake.set("On", "enabled")
+    with caplog.at_level("INFO"):
+        await display.turn_off()
+        await display.turn_off()
+    assert fake.commands == ["wlopm --off HDMI-A-1"]
+    assert caplog.messages == ["Display HDMI-A-1 is off"]
+
+
+async def test_commands_wait_for_each_other(
+    fake: FakeDisplay, display: Display
+) -> None:
+    fake.set("Off", "enabled")
+    await asyncio.gather(display.turn_on(), display.turn_off())
+    assert fake.commands == ["wlopm --on HDMI-A-1", "wlopm --off HDMI-A-1"]
+    assert not display.is_on()

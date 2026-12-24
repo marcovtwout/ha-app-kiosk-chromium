@@ -1,4 +1,4 @@
-"""The display: rotation, scale, and turning it on.
+"""The display: rotation, scale, and turning it on and off.
 
 It can be off in two ways. In standby, the output is still enabled: wlopm turns it on and off.
 When the monitor disconnects, labwc disables the output: wlr-randr enables it again.
@@ -26,6 +26,7 @@ class Display:
 
     def __init__(self, options: Options) -> None:
         self._options = options
+        self._lock = asyncio.Lock()  # turning on and off wait for each other
 
     def _read(self, name: str) -> str:
         """Read a property of the display from the kernel."""
@@ -59,20 +60,21 @@ class Display:
         Some monitors disconnect once more while they wake up, and labwc then disables the output.
         Turning the display on once is not enough for those.
         """
-        stable = 0
-        for _ in range(ATTEMPTS):
-            if self.is_on():
-                stable += 1
-                if stable == STABLE_SECONDS:
-                    log.info("Display %s is on", self._options.display_device)
-                    return
-            else:
-                stable = 0
-                await self._try_to_turn_on()
-            await asyncio.sleep(1)
-        raise KioskError(
-            f"Display {self._options.display_device} did not turn on after {ATTEMPTS} attempts"
-        )
+        async with self._lock:
+            stable = 0
+            for _ in range(ATTEMPTS):
+                if self.is_on():
+                    stable += 1
+                    if stable == STABLE_SECONDS:
+                        log.info("Display %s is on", self._options.display_device)
+                        return
+                else:
+                    stable = 0
+                    await self._try_to_turn_on()
+                await asyncio.sleep(1)
+            raise KioskError(
+                f"Display {self._options.display_device} did not turn on after {ATTEMPTS} attempts"
+            )
 
     async def _try_to_turn_on(self) -> None:
         """Turn the display on once.
@@ -88,3 +90,10 @@ class Display:
                 await self.configure()
         except KioskError as err:
             log.info("%s, trying again", err)
+
+    async def turn_off(self) -> None:
+        """Turn the display off. It stays off until someone turns it on."""
+        async with self._lock:
+            if self.is_on():
+                await run("wlopm", "--off", self._options.display_device)
+                log.info("Display %s is off", self._options.display_device)
