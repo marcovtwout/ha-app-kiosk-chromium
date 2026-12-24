@@ -30,6 +30,9 @@ async def run() -> None:
     await display.configure()
     await display.turn_on()
 
+    # Home Assistant
+    await launch.wait_for_url(options.start_url)
+
     async with asyncio.TaskGroup() as tasks:
         await launch.start(options.start_url, tasks)
         log.info("Kiosk started")

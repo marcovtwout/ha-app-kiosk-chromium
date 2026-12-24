@@ -48,6 +48,7 @@ async def test_run_starts_all_parts(fakes: SimpleNamespace) -> None:
     await kiosk_main.run()
     fakes.display.configure.assert_awaited_once()
     fakes.display.turn_on.assert_awaited_once()
+    fakes.launch.wait_for_url.assert_awaited_once_with("http://ha.test/")
     fakes.launch.start.assert_awaited_once()
 
 

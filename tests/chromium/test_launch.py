@@ -1,6 +1,7 @@
 """Tests for starting Chromium."""
 
 import asyncio
+from collections.abc import AsyncIterator
 from pathlib import Path
 from unittest.mock import AsyncMock, Mock
 
@@ -27,6 +28,64 @@ def test_clean_profile_without_a_profile(
 ) -> None:
     monkeypatch.setattr(launch, "PROFILE", tmp_path / "missing")
     launch.clean_profile()
+
+
+class FakeServer:
+    """A web server that gives the statuses in this list. The last one is repeated."""
+
+    def __init__(self) -> None:
+        self.statuses = [200]
+        self.requests = 0
+        self.url = ""
+
+    async def answer(
+        self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter
+    ) -> None:
+        await reader.readuntil(b"\r\n\r\n")
+        status = self.statuses[min(self.requests, len(self.statuses) - 1)]
+        self.requests += 1
+        writer.write(f"HTTP/1.1 {status} Test\r\nContent-Length: 0\r\n\r\n".encode())
+        await writer.drain()
+        writer.close()
+
+
+@pytest.fixture
+async def server(monkeypatch: pytest.MonkeyPatch) -> AsyncIterator[FakeServer]:
+    monkeypatch.setattr(launch, "WAIT_SECONDS", 2)
+    fake = FakeServer()
+    async with await asyncio.start_server(fake.answer, "127.0.0.1", 0) as listener:
+        port = listener.sockets[0].getsockname()[1]
+        fake.url = f"http://127.0.0.1:{port}/dashboard?view=[1]"
+        yield fake
+
+
+@pytest.mark.parametrize("status", [200, 302, 401, 404])
+async def test_wait_for_url_accepts_any_answer(server: FakeServer, status: int) -> None:
+    server.statuses = [status]
+    await launch.wait_for_url(server.url)
+    assert server.requests == 1
+
+
+async def test_wait_for_url_retries_after_a_server_error(server: FakeServer) -> None:
+    server.statuses = [502, 200]
+    await launch.wait_for_url(server.url)
+    assert server.requests == 2
+
+
+async def test_wait_for_url_gives_up_on_server_errors(server: FakeServer) -> None:
+    server.statuses = [502]
+    with pytest.raises(KioskError, match="still gives server error 502"):
+        await launch.wait_for_url(server.url)
+    assert server.requests > 1
+
+
+async def test_wait_for_url_gives_up_without_an_answer(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(launch, "WAIT_SECONDS", 1)
+    # Nothing listens on port 1.
+    with pytest.raises(KioskError, match="after 1 seconds: Failed to connect"):
+        await launch.wait_for_url("http://127.0.0.1:1/")
 
 
 async def test_start_cleans_the_profile_and_watches_chromium(
