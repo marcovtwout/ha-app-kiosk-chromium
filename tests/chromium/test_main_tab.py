@@ -1,0 +1,71 @@
+"""Tests for the main tab, with a fake DevTools client."""
+
+from unittest.mock import AsyncMock
+
+import pytest
+
+from kiosk.chromium import main_tab
+from kiosk.chromium.devtools import DevToolsError, Message
+from kiosk.chromium.main_tab import MainTab
+
+URL = "http://localhost/dashboard?kiosk=1"
+
+
+class FakeDevTools:
+    """Remembers the commands for the tab, and gives the answers in this dictionary."""
+
+    def __init__(self) -> None:
+        self.commands: list[tuple[str, Message]] = []
+        self.answers: dict[str, Message] = {
+            "Target.getTargets": {
+                "targetInfos": [
+                    {"type": "service_worker", "targetId": "worker"},
+                    {"type": "page", "targetId": "main"},
+                ]
+            },
+            "Target.attachToTarget": {"sessionId": "session"},
+        }
+
+    async def send(
+        self, method: str, params: Message | None = None, session: str = ""
+    ) -> Message:
+        assert session == ("session" if method.startswith("Page.") else "")
+        self.commands.append((method, params or {}))
+        return self.answers.get(method, {})
+
+
+@pytest.fixture
+async def devtools() -> FakeDevTools:
+    return FakeDevTools()
+
+
+@pytest.fixture
+async def tab(devtools: FakeDevTools) -> MainTab:
+    tab = MainTab(devtools)
+    await tab.attach()
+    assert ("Target.attachToTarget", {"targetId": "main", "flatten": True}) in (
+        devtools.commands
+    )
+    devtools.commands.clear()
+    return tab
+
+
+async def test_attach_without_a_tab(
+    devtools: FakeDevTools, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(main_tab.asyncio, "sleep", AsyncMock())
+    devtools.answers["Target.getTargets"] = {"targetInfos": []}
+    with pytest.raises(DevToolsError, match="did not open a tab"):
+        await MainTab(devtools).attach()
+
+
+async def test_navigate_and_reload(tab: MainTab, devtools: FakeDevTools) -> None:
+    await tab.navigate(URL)
+    await tab.reload()
+    assert devtools.commands == [("Page.navigate", {"url": URL}), ("Page.reload", {})]
+
+
+async def test_navigate_reports_an_error(tab: MainTab, devtools: FakeDevTools) -> None:
+    devtools.answers["Page.navigate"] = {"errorText": "net::ERR_NAME_NOT_RESOLVED"}
+    with pytest.raises(DevToolsError, match="ERR_NAME_NOT_RESOLVED"):
+        await tab.navigate(URL)

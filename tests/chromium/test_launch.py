@@ -116,6 +116,7 @@ async def test_start_cleans_the_profile_and_watches_chromium(
         launch, "start_process", AsyncMock(return_value=(chromium, 0, 0))
     )
     monkeypatch.setattr(launch, "DevTools", Mock(return_value=AsyncMock()))
+    monkeypatch.setattr(launch, "MainTab", Mock(return_value=AsyncMock()))
 
     error = pytest.RaisesExc(KioskError, match="exited unexpectedly with exit code 5")
     with pytest.RaisesGroup(error):
