@@ -9,7 +9,10 @@ ARG BUILD_VERSION
 # chromium                   the browser
 # labwc, seatd               Wayland compositor, and its access to the hardware
 # wlopm, wlr-randr           turn the display on and off; rotation and scale
-# dbus                       connection between the programs of the session
+# squeekboard                on-screen keyboard
+# gsettings-desktop-schemas  settings that squeekboard needs: without them, it crashes on the globe key
+# dconf                      stores these settings
+# dbus                       connection between squeekboard and Python
 # mesa-dri-gallium           graphics drivers
 # font-noto                  font
 # python3                    the code in /opt/kiosk
@@ -20,7 +23,7 @@ ARG BUILD_VERSION
 RUN apk add --no-cache \
       chromium \
       labwc seatd wlopm wlr-randr \
-      dbus \
+      squeekboard gsettings-desktop-schemas dconf dbus \
       mesa-dri-gallium font-noto \
       python3 \
       su-exec \

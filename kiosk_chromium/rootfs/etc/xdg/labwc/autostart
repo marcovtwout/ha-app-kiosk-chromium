@@ -1,0 +1,6 @@
+# The on-screen keyboard. labwc runs this once, at the start.
+
+# The keyboard appears by itself when a text field is active, but only with this setting.
+gsettings set org.gnome.desktop.a11y.applications screen-keyboard-enabled true
+
+squeekboard &
