@@ -8,6 +8,7 @@ ARG BUILD_VERSION
 
 # chromium                   the browser
 # labwc, seatd               Wayland compositor, and its access to the hardware
+# swayidle                   tells when someone touches the screen, to wake the display
 # wlopm, wlr-randr           turn the display on and off; rotation and scale
 # squeekboard                on-screen keyboard
 # gsettings-desktop-schemas  settings that squeekboard needs: without them, it crashes on the globe key
@@ -22,7 +23,7 @@ ARG BUILD_VERSION
 # hadolint ignore=DL3018
 RUN apk add --no-cache \
       chromium \
-      labwc seatd wlopm wlr-randr \
+      labwc seatd swayidle wlopm wlr-randr \
       squeekboard gsettings-desktop-schemas dconf dbus \
       mesa-dri-gallium font-noto \
       python3 \

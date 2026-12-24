@@ -51,6 +51,7 @@ async def test_run_starts_all_parts(fakes: SimpleNamespace) -> None:
     fakes.launch.wait_for_url.assert_awaited_once_with("http://ha.test/")
     fakes.launch.start.assert_awaited_once()
     fakes.display.watch.assert_awaited_once()
+    fakes.display.wake_on_touch.assert_awaited_once()
 
 
 @pytest.mark.parametrize(

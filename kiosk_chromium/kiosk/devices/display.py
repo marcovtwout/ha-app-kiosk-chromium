@@ -1,4 +1,4 @@
-"""The display: rotation, scale, and turning it on and off.
+"""The display: rotation, scale, turning it on and off, and waking it with a touch.
 
 It can be off in two ways. In standby, the output is still enabled: wlopm turns it on and off.
 When the monitor disconnects, labwc disables the output: wlr-randr enables it again.
@@ -133,3 +133,25 @@ class Display:
                     await self.turn_on()
                 except KioskError as err:
                     log.error("%s", err)
+
+    async def wake_on_touch(self) -> None:
+        """Turn the display on at a touch or mouse movement, when it is off.
+
+        labwc does not do this by itself. swayidle tells when someone uses the display again.
+        The first touch only wakes the display: it does not press a button on the page.
+        """
+        process = await asyncio.create_subprocess_exec(
+            "swayidle",
+            # After 1 second without input ("true" does nothing), print a line at the next input.
+            *("timeout", "1", "true", "resume", "echo input"),
+            stdout=asyncio.subprocess.PIPE,
+        )
+        async for _ in process.stdout:
+            if self.is_on():
+                continue
+            log.info("Waking the display")
+            try:
+                await self.turn_on()
+            except KioskError as err:
+                log.error("%s", err)
+        log.warning("swayidle has stopped: a touch does not wake the display any more")

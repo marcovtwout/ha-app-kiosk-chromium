@@ -2,6 +2,8 @@
 
 import asyncio
 from pathlib import Path
+from typing import Any
+from unittest.mock import AsyncMock, Mock
 
 import pytest
 
@@ -223,3 +225,42 @@ async def test_watch_continues_after_a_failure(
     fake.works = False
     await watch(display)
     assert "did not turn on after 20 attempts" in caplog.text
+
+
+@pytest.fixture
+def three_touches(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Replace swayidle by a program that reports three touches and stops."""
+    real_start = asyncio.create_subprocess_exec
+
+    def start_fake(*_command: str, **options: Any) -> Any:
+        return real_start("printf", "input\\ninput\\ninput\\n", **options)
+
+    monkeypatch.setattr(display_module.asyncio, "create_subprocess_exec", start_fake)
+
+
+@pytest.mark.usefixtures("three_touches")
+async def test_touch_wakes_only_when_the_display_is_off(
+    display: Display,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    turn_on = AsyncMock()
+    monkeypatch.setattr(display, "is_on", Mock(side_effect=[True, False, True]))
+    monkeypatch.setattr(display, "turn_on", turn_on)
+    await display.wake_on_touch()
+    turn_on.assert_awaited_once()
+    assert "swayidle has stopped" in caplog.text
+
+
+@pytest.mark.usefixtures("three_touches")
+async def test_touch_still_wakes_after_a_failure(
+    display: Display,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    turn_on = AsyncMock(side_effect=[KioskError("No display"), None, None])
+    monkeypatch.setattr(display, "is_on", Mock(return_value=False))
+    monkeypatch.setattr(display, "turn_on", turn_on)
+    await display.wake_on_touch()
+    assert turn_on.await_count == 3
+    assert "No display" in caplog.text
