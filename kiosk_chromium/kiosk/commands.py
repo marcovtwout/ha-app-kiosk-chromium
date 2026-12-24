@@ -18,6 +18,10 @@ async def handle_command(ctx: Context, name: str, value: str) -> None:
                 await ctx.display.turn_off()
             case "url", _:
                 await ctx.tab.navigate(resolve_url(ctx.options.start_url, value))
+            case "home", "PRESS":
+                await ctx.tab.navigate(ctx.options.start_url)
+            case "reload", "PRESS":
+                await ctx.tab.reload()
             case _:
                 log.warning("Unknown command for %s: %.50r", name, value)
     except KioskError as err:

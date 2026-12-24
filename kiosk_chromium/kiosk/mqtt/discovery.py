@@ -31,6 +31,18 @@ def discovery_payload() -> dict[str, Any]:
                 "state_topic": f"{TOPIC}/url/state",
                 "command_topic": f"{TOPIC}/url/set",
             },
+            "home": {
+                "platform": "button",
+                "name": "Home",
+                "unique_id": f"{TOPIC}_home",
+                "command_topic": f"{TOPIC}/home/set",
+            },
+            "reload": {
+                "platform": "button",
+                "name": "Reload",
+                "unique_id": f"{TOPIC}_reload",
+                "command_topic": f"{TOPIC}/reload/set",
+            },
         },
     }
 

@@ -58,10 +58,9 @@ async def test_run_starts_all_parts(fakes: SimpleNamespace) -> None:
 
 
 async def test_run_connects_the_parts(fakes: SimpleNamespace) -> None:
-    fakes.mqtt.start.side_effect = lambda on_command: on_command("url", "/page")
+    fakes.mqtt.start.side_effect = lambda on_command: on_command("reload", "PRESS")
     await kiosk_main.run()
-    tab = fakes.launch.start.return_value
-    tab.navigate.assert_awaited_once_with("http://ha.test/page")
+    fakes.launch.start.return_value.reload.assert_awaited_once()
 
     # Without the part after "?": it may contain a login code.
     on_url = fakes.launch.start.await_args.kwargs["on_url"]
