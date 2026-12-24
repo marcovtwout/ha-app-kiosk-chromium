@@ -1,5 +1,8 @@
 """The main tab of Chromium: open and reload pages, and follow what happens.
 
+A kiosk has no way to close a window, so there is only one tab. When a page opens a new window,
+that window is closed, and its page opens in the main tab.
+
 The DevTools protocol calls a tab or window a "target" of the type "page".
 """
 
@@ -18,6 +21,7 @@ class MainTab:
         self._devtools = devtools
         self._target_id = ""
         self._session = ""
+        self._closed: set[str] = set()  # new windows that are already closed again
 
     async def attach(self) -> None:
         """Connect to the tab that Chromium opened at the start, and follow what happens."""
@@ -28,6 +32,8 @@ class MainTab:
         self._session = result["sessionId"]
 
         self._devtools.on("Target.targetCrashed", self._on_crashed)
+        self._devtools.on("Target.targetCreated", self._on_target_changed)
+        self._devtools.on("Target.targetInfoChanged", self._on_target_changed)
         await self._devtools.send("Target.setDiscoverTargets", {"discover": True})
 
     async def _find_tab(self) -> str:
@@ -55,3 +61,22 @@ class MainTab:
         if event["targetId"] == self._target_id:
             log.warning("The page crashed (%s), reloading", event["status"])
             await self.reload()
+
+    async def _on_target_changed(self, event: Message) -> None:
+        """Open the page of a new window in the main tab."""
+        target = event["targetInfo"]
+        target_id = target["targetId"]
+        if target_id == self._target_id:
+            return
+
+        if target["type"] != "page":
+            return
+        if target["url"] in ("", "about:blank"):
+            return  # the URL follows in the next event
+        if target_id in self._closed:
+            return
+
+        self._closed.add(target_id)
+        log.info("Opening a new window in the main tab")
+        await self._devtools.send("Target.closeTarget", {"targetId": target_id})
+        await self.navigate(target["url"])

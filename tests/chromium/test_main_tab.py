@@ -83,3 +83,24 @@ async def test_reloads_after_a_crash_of_the_tab(
     assert devtools.commands == []
     await crashed({"targetId": "main", "status": "crashed", "errorCode": 5})
     assert devtools.commands == [("Page.reload", {})]
+
+
+async def test_opens_a_new_window_in_the_main_tab(
+    tab: MainTab, devtools: FakeDevTools
+) -> None:
+    async def change(target_id: str, target_type: str, url: str) -> None:
+        target = {"targetId": target_id, "type": target_type, "url": url}
+        await devtools.handlers["Target.targetInfoChanged"]({"targetInfo": target})
+
+    await change("main", "page", "http://localhost/other")
+    await change("worker", "service_worker", "http://localhost/worker.js")
+    await change("new", "page", "")
+    await change("new", "page", "about:blank")
+    assert devtools.commands == []
+
+    await change("new", "page", "http://localhost/new")
+    await change("new", "page", "http://localhost/new")
+    assert devtools.commands == [
+        ("Target.closeTarget", {"targetId": "new"}),
+        ("Page.navigate", {"url": "http://localhost/new"}),
+    ]
