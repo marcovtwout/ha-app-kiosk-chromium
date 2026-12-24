@@ -1,0 +1,56 @@
+"""Tests for the on-screen keyboard, with a fake D-Bus."""
+
+import asyncio
+from typing import Any
+from unittest.mock import AsyncMock, Mock, call
+
+import pytest
+
+from kiosk.devices import keyboard as keyboard_module
+from kiosk.devices.keyboard import Keyboard
+
+CHANGED = "/sm/puri/OSK0: org.freedesktop.DBus.Properties.PropertiesChanged"
+
+
+@pytest.mark.parametrize(("visible", "value"), [(True, "true"), (False, "false")])
+async def test_set_visible(
+    visible: bool, value: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    run = AsyncMock()
+    monkeypatch.setattr(keyboard_module, "run", run)
+    await Keyboard(Mock()).set_visible(visible)
+    assert run.await_args.args[-2:] == (
+        "sm.puri.OSK0.SetVisible",
+        f"boolean:{value}",
+    )
+
+
+async def test_watch(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level("INFO")
+    lines = [
+        "Monitoring signals on object /sm/puri/OSK0 owned by sm.puri.OSK0",
+        "The name sm.puri.OSK0 does not have an owner",
+        "The name sm.puri.OSK0 is owned by :1.5",
+        f"{CHANGED} ('sm.puri.OSK0', {{'Visible': <true>}}, @as [])",
+        f"{CHANGED} ('sm.puri.OSK0', {{'Visible': <false>}}, @as [])",
+        f"{CHANGED} ('sm.puri.OSK0', {{'Visible': <true>}}, @as [])",
+        "The name sm.puri.OSK0 does not have an owner",
+    ]
+    real_start = asyncio.create_subprocess_exec
+
+    def start_fake(*_command: str, **options: Any) -> Any:
+        return real_start("printf", "%s\\n", *lines, **options)
+
+    monkeypatch.setattr(keyboard_module.asyncio, "create_subprocess_exec", start_fake)
+    publish = Mock()
+    await Keyboard(publish).watch()
+    states = ["OFF", "OFF", "ON", "OFF", "ON", "OFF"]
+    assert publish.mock_calls == [call("keyboard", state) for state in states]
+    assert caplog.messages == [
+        "The on-screen keyboard is not running",
+        "The on-screen keyboard has started",
+        "The on-screen keyboard is not running",
+        "Cannot follow the on-screen keyboard any more",
+    ]

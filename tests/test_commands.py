@@ -19,7 +19,7 @@ def ctx() -> Context:
         display_rotation="normal",
         display_scale="1",
     )
-    return Context(options, display=AsyncMock(), tab=AsyncMock())
+    return Context(options, display=AsyncMock(), keyboard=AsyncMock(), tab=AsyncMock())
 
 
 @pytest.mark.parametrize(
@@ -36,6 +36,7 @@ async def test_display_command(value: str, expected: Any, ctx: Context) -> None:
         ("display", "on"),
         ("display", ""),
         ("reload", ""),
+        ("keyboard", ""),
         ("volume", "10"),
     ],
 )
@@ -84,3 +85,9 @@ async def test_home_command(ctx: Context) -> None:
 async def test_reload_command(ctx: Context) -> None:
     await handle_command(ctx, "reload", "PRESS")
     ctx.tab.reload.assert_awaited_once_with()
+
+
+@pytest.mark.parametrize(("value", "visible"), [("ON", True), ("OFF", False)])
+async def test_keyboard_command(value: str, visible: bool, ctx: Context) -> None:
+    await handle_command(ctx, "keyboard", value)
+    ctx.keyboard.set_visible.assert_awaited_once_with(visible)

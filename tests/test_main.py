@@ -33,6 +33,7 @@ def fakes(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
     fakes = SimpleNamespace(
         options=Mock(start_url="http://ha.test/"),
         display=AsyncMock(),
+        keyboard=AsyncMock(),
         launch=AsyncMock(),
         mqtt=Mock(),
     )
@@ -40,6 +41,7 @@ def fakes(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
         ("from_environment", fakes.options),
         ("load_broker", "a broker"),
         ("MqttClient", fakes.mqtt),
+        ("Keyboard", fakes.keyboard),
         ("Display", fakes.display),
     ):
         monkeypatch.setattr(kiosk_main, name, Mock(return_value=result))
@@ -53,6 +55,7 @@ async def test_run_starts_all_parts(fakes: SimpleNamespace) -> None:
     fakes.display.turn_on.assert_awaited_once()
     fakes.launch.wait_for_url.assert_awaited_once_with("http://ha.test/")
     fakes.launch.start.assert_awaited_once()
+    fakes.keyboard.watch.assert_awaited_once()
     fakes.display.watch.assert_awaited_once()
     fakes.display.wake_on_touch.assert_awaited_once()
 
@@ -67,6 +70,7 @@ async def test_run_connects_the_parts(fakes: SimpleNamespace) -> None:
     on_url("http://ha.test/page?code=secret")
     fakes.mqtt.publish.assert_called_once_with("url", "http://ha.test/page")
 
+    kiosk_main.Keyboard.assert_called_once_with(fakes.mqtt.publish)
     kiosk_main.Display.assert_called_once_with(fakes.options, fakes.mqtt.publish)
 
 

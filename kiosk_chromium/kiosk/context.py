@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from .chromium.main_tab import MainTab
     from .devices.display import Display
+    from .devices.keyboard import Keyboard
     from .options import Options
 
 
@@ -19,4 +20,5 @@ class Context:
 
     options: Options
     display: Display
+    keyboard: Keyboard
     tab: MainTab

@@ -43,6 +43,13 @@ def discovery_payload() -> dict[str, Any]:
                 "unique_id": f"{TOPIC}_reload",
                 "command_topic": f"{TOPIC}/reload/set",
             },
+            "keyboard": {
+                "platform": "switch",
+                "name": "Keyboard",
+                "unique_id": f"{TOPIC}_keyboard",
+                "state_topic": f"{TOPIC}/keyboard/state",
+                "command_topic": f"{TOPIC}/keyboard/set",
+            },
         },
     }
 
