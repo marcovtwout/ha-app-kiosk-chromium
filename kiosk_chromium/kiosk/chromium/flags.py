@@ -22,6 +22,8 @@ def build_flags(url: str) -> list[str]:
         # Stay logged in after a restart, but start with an empty cache.
         f"--user-data-dir={PROFILE}",
         "--disk-cache-dir=/tmp/chromium-cache",
+        # Control over a pipe, see devtools.py.
+        "--remote-debugging-pipe",
         # No windows and bars that make no sense on a kiosk.
         "--no-first-run",
         "--noerrdialogs",

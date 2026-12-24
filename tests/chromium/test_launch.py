@@ -1,8 +1,10 @@
 """Tests for starting Chromium."""
 
 import asyncio
+import os
 from collections.abc import AsyncIterator
 from pathlib import Path
+from typing import Any
 from unittest.mock import AsyncMock, Mock
 
 import pytest
@@ -88,13 +90,32 @@ async def test_wait_for_url_gives_up_without_an_answer(
         await launch.wait_for_url("http://127.0.0.1:1/")
 
 
+async def test_start_process_connects_the_pipe(monkeypatch: pytest.MonkeyPatch) -> None:
+    real_start = asyncio.create_subprocess_exec
+
+    def start_cat(_program: str, *_flags: str, **options: Any) -> Any:
+        return real_start("sh", "-c", "cat <&3 >&4", **options)
+
+    monkeypatch.setattr(launch.asyncio, "create_subprocess_exec", start_cat)
+    process, read_fd, write_fd = await launch.start_process([])
+    os.write(write_fd, b"hello")
+    assert await asyncio.to_thread(os.read, read_fd, 100) == b"hello"
+    os.close(write_fd)
+    assert await process.wait() == 0
+    assert os.read(read_fd, 100) == b""
+    os.close(read_fd)
+
+
 async def test_start_cleans_the_profile_and_watches_chromium(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     chromium = await asyncio.create_subprocess_exec("sh", "-c", "exit 5")
     clean_profile = Mock()
     monkeypatch.setattr(launch, "clean_profile", clean_profile)
-    monkeypatch.setattr(launch, "start_process", AsyncMock(return_value=chromium))
+    monkeypatch.setattr(
+        launch, "start_process", AsyncMock(return_value=(chromium, 0, 0))
+    )
+    monkeypatch.setattr(launch, "DevTools", Mock(return_value=AsyncMock()))
 
     error = pytest.RaisesExc(KioskError, match="exited unexpectedly with exit code 5")
     with pytest.RaisesGroup(error):

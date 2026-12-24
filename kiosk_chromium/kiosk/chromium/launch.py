@@ -2,8 +2,10 @@
 
 import asyncio
 import logging
+import os
 
 from ..context import KioskError
+from .devtools import DevTools
 from .flags import PROFILE, build_flags
 
 log = logging.getLogger(__name__)
@@ -45,10 +47,13 @@ async def wait_for_url(url: str) -> None:
 
 
 async def start(url: str, tasks: asyncio.TaskGroup) -> None:
-    """Start Chromium with this page."""
+    """Start Chromium with this page, and connect to it."""
     clean_profile()
-    process = await start_process(build_flags(url))
+    process, read_fd, write_fd = await start_process(build_flags(url))
     tasks.create_task(watch_process(process))
+
+    devtools = DevTools(tasks)
+    await devtools.connect(read_fd, write_fd)
 
 
 def clean_profile() -> None:
@@ -61,10 +66,30 @@ def clean_profile() -> None:
         lock.unlink()
 
 
-async def start_process(flags: list[str]) -> asyncio.subprocess.Process:
-    """Run the program. The sandbox stays on: when it does not work, Chromium stops."""
+async def start_process(
+    flags: list[str],
+) -> tuple[asyncio.subprocess.Process, int, int]:
+    """Run the program. The sandbox stays on: when it does not work, Chromium stops.
+
+    Also returns the file descriptors to read from Chromium and to write to it. Chromium itself
+    always reads commands from 3 and writes answers to 4.
+    """
+    commands_read, commands_write = os.pipe()
+    answers_read, answers_write = os.pipe()
+
+    def set_pipe() -> None:
+        os.dup2(commands_read, 3)
+        os.dup2(answers_write, 4)
+
     log.info("Starting Chromium")
-    return await asyncio.create_subprocess_exec("chromium", *flags)
+    process = await asyncio.create_subprocess_exec(
+        "chromium", *flags, pass_fds=(3, 4), preexec_fn=set_pipe
+    )
+
+    # Only Chromium has these ends now, so reading stops when Chromium stops.
+    os.close(commands_read)
+    os.close(answers_write)
+    return process, answers_read, commands_write
 
 
 async def watch_process(process: asyncio.subprocess.Process) -> None:
