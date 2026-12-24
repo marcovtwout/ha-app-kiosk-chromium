@@ -1,6 +1,7 @@
 """Tests for the MQTT client, with a fake paho client."""
 
 import asyncio
+import json
 import os
 from unittest.mock import Mock, call
 
@@ -8,6 +9,7 @@ import pytest
 
 from kiosk.mqtt import client as client_module
 from kiosk.mqtt.client import Broker, MqttClient, load_broker
+from kiosk.mqtt.discovery import discovery_payload
 
 BROKER = Broker("core-mosquitto", 1883, "app", "secret")
 
@@ -41,7 +43,7 @@ async def connect(paho: Mock, code: int = 0) -> None:
 
 
 async def test_connects_in_the_background(paho: Mock) -> None:
-    MqttClient(BROKER).start()
+    MqttClient(BROKER).start(Mock())
     paho.username_pw_set.assert_called_once_with("app", "secret")
     paho.will_set.assert_called_once_with(
         "kiosk_chromium/availability", "offline", retain=True
@@ -58,7 +60,7 @@ async def test_connects_in_the_background(paho: Mock) -> None:
 async def test_logs_a_problem_once(
     paho: Mock, caplog: pytest.LogCaptureFixture
 ) -> None:
-    MqttClient(BROKER).start()
+    MqttClient(BROKER).start(Mock())
     with caplog.at_level("INFO"):
         await connect(paho, code=5)
         paho.on_disconnect(paho, None, 5)
@@ -79,11 +81,14 @@ async def test_publishes_new_states_and_all_after_a_reconnect(paho: Mock) -> Non
         return states
 
     client = MqttClient(BROKER)
-    client.start()
+    client.start(Mock())
     client.publish("display", "ON")
     assert sent() == []
 
     await connect(paho)
+    messages = {c.args[0]: c.args[1] for c in paho.publish.mock_calls}
+    discovery = messages["homeassistant/device/kiosk_chromium/config"]
+    assert json.loads(discovery) == discovery_payload()
     assert all(c.kwargs == {"retain": True} for c in paho.publish.mock_calls)
     assert sent() == [("kiosk_chromium/display/state", "ON")]
 
@@ -95,3 +100,17 @@ async def test_publishes_new_states_and_all_after_a_reconnect(paho: Mock) -> Non
     paho.on_disconnect(paho, None, 7)
     await connect(paho)
     assert sent() == [("kiosk_chromium/display/state", "OFF")]
+
+
+async def test_passes_commands_on_but_not_old_ones(paho: Mock) -> None:
+    on_command = Mock()
+    MqttClient(BROKER).start(on_command)
+    await connect(paho)
+    paho.subscribe.assert_called_once_with("kiosk_chromium/+/set")
+    for retain in (True, False):
+        message = Mock(
+            topic="kiosk_chromium/display/set", payload=b"OFF", retain=retain
+        )
+        paho.on_message(paho, None, message)
+    await asyncio.sleep(0)
+    on_command.assert_called_once_with("display", "OFF")

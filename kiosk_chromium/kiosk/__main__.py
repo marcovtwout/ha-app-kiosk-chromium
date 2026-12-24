@@ -6,7 +6,8 @@ import signal
 import sys
 
 from .chromium import launch
-from .context import KioskError
+from .commands import handle_command
+from .context import Context, KioskError
 from .devices.display import Display
 from .mqtt.client import MqttClient, load_broker
 from .options import from_environment
@@ -46,7 +47,10 @@ async def run() -> None:
         log.info("Kiosk started")
 
         if mqtt:
-            mqtt.start()
+            ctx = Context(display)
+            mqtt.start(
+                lambda name, value: tasks.create_task(handle_command(ctx, name, value))
+            )
         else:
             log.info("No entities: install an MQTT broker and restart this app")
 

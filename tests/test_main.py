@@ -58,7 +58,9 @@ async def test_run_starts_all_parts(fakes: SimpleNamespace) -> None:
 
 
 async def test_run_connects_the_parts(fakes: SimpleNamespace) -> None:
+    fakes.mqtt.start.side_effect = lambda on_command: on_command("display", "OFF")
     await kiosk_main.run()
+    fakes.display.turn_off.assert_awaited_once()
     kiosk_main.Display.assert_called_once_with(fakes.options, fakes.mqtt.publish)
 
 

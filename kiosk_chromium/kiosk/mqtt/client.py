@@ -5,13 +5,16 @@ https://www.home-assistant.io/integrations/mqtt/
 """
 
 import asyncio
+import json
 import logging
 import os
+from collections.abc import Callable
 from dataclasses import dataclass, field
+from typing import Any
 
 import paho.mqtt.client as paho
 
-from .discovery import AVAILABILITY_TOPIC, TOPIC
+from .discovery import AVAILABILITY_TOPIC, DISCOVERY_TOPIC, TOPIC, discovery_payload
 
 log = logging.getLogger(__name__)
 
@@ -55,8 +58,11 @@ class MqttClient:
         # The broker sends this for us when the connection is lost, also when the app stops.
         self._client.will_set(AVAILABILITY_TOPIC, "offline", retain=True)
 
-    def start(self) -> None:
-        """Connect in the background."""
+    def start(self, on_command: Callable[[str, str], None]) -> None:
+        """Connect in the background. A command has the name of the entity and a value.
+
+        A command that the broker kept is ignored: it would run again at every start.
+        """
         call = asyncio.get_running_loop().call_soon_threadsafe
         self._client.on_connect = lambda _client, _data, _flags, code: call(
             self._on_connect, code
@@ -67,6 +73,13 @@ class MqttClient:
         self._client.on_disconnect = lambda _client, _data, code: call(
             self._on_disconnect, paho.error_string(code)
         )
+
+        def on_message(_client: Any, _data: Any, message: paho.MQTTMessage) -> None:
+            if not message.retain:
+                name = message.topic.split("/")[1]
+                call(on_command, name, message.payload.decode(errors="replace"))
+
+        self._client.on_message = on_message
 
         self._client.connect_async(self._broker.host, self._broker.port)
         self._client.loop_start()
@@ -93,6 +106,10 @@ class MqttClient:
         self._connected = True
         self._problem_logged = False
 
+        self._client.subscribe(f"{TOPIC}/+/set")
+        self._client.publish(
+            DISCOVERY_TOPIC, json.dumps(discovery_payload()), retain=True
+        )
         self._client.publish(AVAILABILITY_TOPIC, "online", retain=True)
         for name in self._states:
             self._send_state(name)
