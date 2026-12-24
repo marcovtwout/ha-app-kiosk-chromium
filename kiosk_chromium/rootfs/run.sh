@@ -4,6 +4,7 @@
 # As root, it prepares everything:
 #   export_options       read the options of the app
 #   select_display       wait until the display is connected
+#   export_mqtt_broker   get the login of the MQTT broker, when there is one
 #   prepare_unix_user    create the directories of user "kiosk", and give it access to the graphics devices
 #   write_labwc_config   put the name of the display in the settings of labwc
 #   start_seatd          give labwc access to the display and input devices without root
@@ -11,7 +12,7 @@
 # As user "kiosk", it runs the kiosk:
 #   start_session        run labwc, which starts the Python code in /opt/kiosk
 #
-# Python gets the options as environment variables: KIOSK_*.
+# Python gets the options and the login of the broker as environment variables: KIOSK_*.
 # When the session ends by itself, something went wrong. The script then exits with an error too.
 
 # ---------- Functions ----------
@@ -71,6 +72,19 @@ select_display() {
     bashio::log.info "Using display ${KIOSK_DISPLAY_DEVICE}"
 }
 
+# Make the login of the MQTT broker available, when there is one. Python removes it again
+# from the environment before it starts Chromium.
+export_mqtt_broker() {
+    if ! bashio::services.available 'mqtt'; then
+        return
+    fi
+    KIOSK_MQTT_HOST=$(bashio::services 'mqtt' 'host')
+    KIOSK_MQTT_PORT=$(bashio::services 'mqtt' 'port')
+    KIOSK_MQTT_USERNAME=$(bashio::services 'mqtt' 'username')
+    KIOSK_MQTT_PASSWORD=$(bashio::services 'mqtt' 'password')
+    export KIOSK_MQTT_HOST KIOSK_MQTT_PORT KIOSK_MQTT_USERNAME KIOSK_MQTT_PASSWORD
+}
+
 # Create the directories of user "kiosk" and give it access to the graphics devices.
 prepare_unix_user() {
     local gid gids group
@@ -120,6 +134,7 @@ bashio::log.info "Starting Kiosk Chromium"
 
 export_options
 select_display
+export_mqtt_broker
 prepare_unix_user
 write_labwc_config
 start_seatd

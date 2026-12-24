@@ -34,9 +34,12 @@ def fakes(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
         options=Mock(start_url="http://ha.test/"),
         display=AsyncMock(),
         launch=AsyncMock(),
+        mqtt=Mock(),
     )
     for name, result in (
         ("from_environment", fakes.options),
+        ("load_broker", "a broker"),
+        ("MqttClient", fakes.mqtt),
         ("Display", fakes.display),
     ):
         monkeypatch.setattr(kiosk_main, name, Mock(return_value=result))
@@ -52,6 +55,13 @@ async def test_run_starts_all_parts(fakes: SimpleNamespace) -> None:
     fakes.launch.start.assert_awaited_once()
     fakes.display.watch.assert_awaited_once()
     fakes.display.wake_on_touch.assert_awaited_once()
+
+
+async def test_run_without_a_broker(fakes: SimpleNamespace) -> None:
+    kiosk_main.load_broker.return_value = None
+    await kiosk_main.run()
+    fakes.launch.start.assert_awaited_once()
+    fakes.mqtt.start.assert_not_called()
 
 
 @pytest.mark.parametrize(

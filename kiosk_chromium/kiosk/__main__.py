@@ -8,6 +8,7 @@ import sys
 from .chromium import launch
 from .context import KioskError
 from .devices.display import Display
+from .mqtt.client import MqttClient, load_broker
 from .options import from_environment
 
 log = logging.getLogger(__name__)
@@ -16,14 +17,18 @@ log = logging.getLogger(__name__)
 async def run() -> None:
     """Run the kiosk until the app is stopped.
 
+    MQTT is last, because the entities become available then: the kiosk has to work.
+
     When one task fails, the task group cancels the others and passes on the error.
     """
     # When the app stops, cancel this task
     cancel = asyncio.current_task().cancel
     asyncio.get_running_loop().add_signal_handler(signal.SIGTERM, cancel)
 
-    # Options, from run.sh
+    # Options and MQTT login, from run.sh
     options = from_environment()
+    broker = load_broker()
+    mqtt = MqttClient(broker) if broker else None
 
     # Display
     display = Display(options)
@@ -38,6 +43,11 @@ async def run() -> None:
         tasks.create_task(display.watch())
         tasks.create_task(display.wake_on_touch())
         log.info("Kiosk started")
+
+        if mqtt:
+            mqtt.start()
+        else:
+            log.info("No entities: install an MQTT broker and restart this app")
 
 
 def main() -> int:

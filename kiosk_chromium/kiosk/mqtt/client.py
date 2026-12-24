@@ -1,0 +1,87 @@
+"""Connect the kiosk to Home Assistant over MQTT.
+
+paho-mqtt has its own thread. That thread only passes events on: all logic runs in the main thread.
+https://www.home-assistant.io/integrations/mqtt/
+"""
+
+import asyncio
+import logging
+import os
+from dataclasses import dataclass, field
+
+import paho.mqtt.client as paho
+
+from .discovery import AVAILABILITY_TOPIC
+
+log = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class Broker:
+    """How to connect to the MQTT broker. The password is never shown."""
+
+    host: str
+    port: int
+    username: str
+    password: str = field(repr=False)
+
+
+def load_broker() -> Broker | None:
+    """Read the login of the broker from run.sh. Without a broker, there is none.
+
+    Also removes it from the environment, because Chromium gets a copy of that.
+    """
+    host = os.environ.pop("KIOSK_MQTT_HOST", "")
+    port = os.environ.pop("KIOSK_MQTT_PORT", "")
+    username = os.environ.pop("KIOSK_MQTT_USERNAME", "")
+    password = os.environ.pop("KIOSK_MQTT_PASSWORD", "")
+    if not host:
+        return None
+    return Broker(host, int(port), username, password)
+
+
+class MqttClient:
+    """The connection with the MQTT broker. Keeps trying when the broker does not answer."""
+
+    def __init__(self, broker: Broker) -> None:
+        self._broker = broker
+        self._problem_logged = False
+
+        self._client = paho.Client()
+        self._client.username_pw_set(broker.username, broker.password)
+        self._client.reconnect_delay_set(min_delay=1, max_delay=30)
+        # The broker sends this for us when the connection is lost, also when the app stops.
+        self._client.will_set(AVAILABILITY_TOPIC, "offline", retain=True)
+
+    def start(self) -> None:
+        """Connect in the background."""
+        call = asyncio.get_running_loop().call_soon_threadsafe
+        self._client.on_connect = lambda _client, _data, _flags, code: call(
+            self._on_connect, code
+        )
+        self._client.on_connect_fail = lambda _client, _data: call(
+            self._on_disconnect, "no answer"
+        )
+        self._client.on_disconnect = lambda _client, _data, code: call(
+            self._on_disconnect, paho.error_string(code)
+        )
+
+        self._client.connect_async(self._broker.host, self._broker.port)
+        self._client.loop_start()
+
+    def _on_connect(self, code: int) -> None:
+        """Tell that the kiosk is available."""
+        if code != 0:
+            self._on_disconnect(paho.connack_string(code))
+            return
+
+        log.info("Connected to the MQTT broker")
+        self._problem_logged = False
+
+        self._client.publish(AVAILABILITY_TOPIC, "online", retain=True)
+
+    def _on_disconnect(self, reason: str) -> None:
+        """Log the problem once, and not at every new attempt."""
+        if not self._problem_logged:
+            log.warning("No connection with the MQTT broker (%s), trying again", reason)
+        self._problem_logged = True

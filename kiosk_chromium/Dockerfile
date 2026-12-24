@@ -16,7 +16,7 @@ ARG BUILD_VERSION
 # dbus                       connection between squeekboard and Python
 # mesa-dri-gallium           graphics drivers
 # font-noto                  font
-# python3                    the code in /opt/kiosk
+# python3, py3-paho-mqtt     the code in /opt/kiosk, and its MQTT client
 # su-exec                    starts the session as user "kiosk"
 #
 # Without version numbers: Alpine removes old versions, so a pinned one breaks the build later.
@@ -26,7 +26,7 @@ RUN apk add --no-cache \
       labwc seatd swayidle wlopm wlr-randr \
       squeekboard gsettings-desktop-schemas dconf dbus \
       mesa-dri-gallium font-noto \
-      python3 \
+      python3 py3-paho-mqtt \
       su-exec \
  && adduser -D -H -h /tmp/kiosk -s /sbin/nologin kiosk
 

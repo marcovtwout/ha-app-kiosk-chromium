@@ -13,6 +13,8 @@ init: false  # the base image has its own init (s6-overlay)
 host_network: true  # udev events: without them, touch is dead after the monitor reconnects
 audio: true
 udev: true  # libinput and wlroots need the udev database of the host
+services:
+  - mqtt:want  # the entities in Home Assistant; the kiosk also works without a broker
 options:
   start_url: http://localhost/
   display_rotation: normal
