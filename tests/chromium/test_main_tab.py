@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock
 import pytest
 
 from kiosk.chromium import main_tab
-from kiosk.chromium.devtools import DevToolsError, Message
+from kiosk.chromium.devtools import DevToolsError, Handler, Message
 from kiosk.chromium.main_tab import MainTab
 
 URL = "http://localhost/dashboard?kiosk=1"
@@ -16,6 +16,7 @@ class FakeDevTools:
 
     def __init__(self) -> None:
         self.commands: list[tuple[str, Message]] = []
+        self.handlers: dict[str, Handler] = {}
         self.answers: dict[str, Message] = {
             "Target.getTargets": {
                 "targetInfos": [
@@ -25,6 +26,9 @@ class FakeDevTools:
             },
             "Target.attachToTarget": {"sessionId": "session"},
         }
+
+    def on(self, event: str, handler: Handler) -> None:
+        self.handlers[event] = handler
 
     async def send(
         self, method: str, params: Message | None = None, session: str = ""
@@ -69,3 +73,13 @@ async def test_navigate_reports_an_error(tab: MainTab, devtools: FakeDevTools) -
     devtools.answers["Page.navigate"] = {"errorText": "net::ERR_NAME_NOT_RESOLVED"}
     with pytest.raises(DevToolsError, match="ERR_NAME_NOT_RESOLVED"):
         await tab.navigate(URL)
+
+
+async def test_reloads_after_a_crash_of_the_tab(
+    tab: MainTab, devtools: FakeDevTools
+) -> None:
+    crashed = devtools.handlers["Target.targetCrashed"]
+    await crashed({"targetId": "other", "status": "crashed", "errorCode": 5})
+    assert devtools.commands == []
+    await crashed({"targetId": "main", "status": "crashed", "errorCode": 5})
+    assert devtools.commands == [("Page.reload", {})]
