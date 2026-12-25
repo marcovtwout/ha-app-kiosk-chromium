@@ -8,5 +8,6 @@
   "BrowserSignin": 0,
   "PromotionsEnabled": false,
   "DefaultBrowserSettingEnabled": false,
-  "TranslateEnabled": false
+  "TranslateEnabled": false,
+  "AutoplayAllowed": true
 }

@@ -19,7 +19,7 @@ def build_flags(url: str) -> list[str]:
 
     Settings that Chromium has an official policy for are in
     rootfs/etc/chromium/policies/managed/kiosk.json: questions and bars that make no sense
-    on a kiosk. https://chromeenterprise.google/policies/
+    on a kiosk, and sound without a touch. https://chromeenterprise.google/policies/
     """
     return [
         *window_flags(url),
