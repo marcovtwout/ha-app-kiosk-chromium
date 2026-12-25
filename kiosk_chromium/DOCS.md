@@ -31,6 +31,73 @@ The **Configuration** tab explains which values you can use.
 
 Restart the app after a change.
 
+## MQTT entities and automations
+
+Set up [an MQTT broker and the MQTT integration](https://www.home-assistant.io/integrations/mqtt/#setting-up-a-broker)
+before you start the app. Home Assistant then adds a device "Kiosk Chromium" with these entities:
+
+| Entity                           | What it does                                                                       |
+| -------------------------------- | ---------------------------------------------------------------------------------- |
+| `switch.kiosk_chromium_display`  | Turns the display on or off                                                        |
+| `text.kiosk_chromium_url`        | Shows the current page, and opens another one                                      |
+| `button.kiosk_chromium_home`     | Opens the start URL                                                                |
+| `button.kiosk_chromium_reload`   | Reloads the page                                                                   |
+| `switch.kiosk_chromium_keyboard` | Shows or hides the on-screen keyboard, which also appears and disappears by itself |
+
+Good to know:
+
+- When you turn the display off, it stays off until Home Assistant turns it on or someone touches the
+  screen.
+- For the URL, you can use a full URL, or a path such as `/my-dashboard/cameras`.
+
+### Automation examples
+
+<details>
+<summary>Turn the display off at night, and on in the morning</summary>
+
+```yaml
+- alias: Kiosk off at night
+  triggers:
+    - trigger: time
+      at: "23:00:00"
+  actions:
+    - action: switch.turn_off
+      target:
+        entity_id: switch.kiosk_chromium_display
+- alias: Kiosk on in the morning
+  triggers:
+    - trigger: time
+      at: "07:00:00"
+  actions:
+    - action: switch.turn_on
+      target:
+        entity_id: switch.kiosk_chromium_display
+```
+
+</details>
+
+<details>
+<summary>Show the camera when someone rings the doorbell</summary>
+
+```yaml
+- alias: Kiosk shows the front door
+  triggers:
+    - trigger: state
+      entity_id: binary_sensor.doorbell
+      to: "on"
+  actions:
+    - action: switch.turn_on
+      target:
+        entity_id: switch.kiosk_chromium_display
+    - action: text.set_value
+      target:
+        entity_id: text.kiosk_chromium_url
+      data:
+        value: /my-dashboard/front-door
+```
+
+</details>
+
 ## Known issues and limitations
 
 - Connect a mouse, keyboard or touchscreen before you start the app. Home Assistant only gives access to

@@ -16,6 +16,9 @@ Home Assistant documentation about apps: <https://contributors.home-assistant.io
   [Raspberry Pi 4 or 5](https://www.home-assistant.io/installation/raspberrypi).
 - Only 64-bit ARM devices (`aarch64`) for now. Support for `amd64`, such as an Intel NUC, is planned.
 - A monitor on HDMI, and a touchscreen on USB. A mouse also works.
+- Optional: an MQTT broker, such as the
+  [Mosquitto app](https://github.com/home-assistant/apps/blob/master/mosquitto/DOCS.md). You need it for
+  the entities in Home Assistant.
 
 ## Installation
 
@@ -28,7 +31,7 @@ Home Assistant documentation about apps: <https://contributors.home-assistant.io
 2. Install **Kiosk Chromium**.
 3. Set up the kiosk: see [How to use](./kiosk_chromium/DOCS.md#how-to-use).
 
-See [DOCS.md](./kiosk_chromium/DOCS.md) for the options.
+See [DOCS.md](./kiosk_chromium/DOCS.md) for the options, the entities and examples of automations.
 
 ## Credits and history
 
