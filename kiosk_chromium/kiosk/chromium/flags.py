@@ -15,7 +15,12 @@ def window_flags(url: str) -> list[str]:
 
 
 def build_flags(url: str) -> list[str]:
-    """Return all flags for Chromium."""
+    """Return all flags for Chromium.
+
+    Settings that Chromium has an official policy for are in
+    rootfs/etc/chromium/policies/managed/kiosk.json: questions and bars that make no sense
+    on a kiosk. https://chromeenterprise.google/policies/
+    """
     return [
         *window_flags(url),
         "--ozone-platform=wayland",
