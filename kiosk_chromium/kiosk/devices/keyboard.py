@@ -1,7 +1,8 @@
-"""The on-screen keyboard (squeekboard): control and state. It appears by itself."""
+"""The on-screen keyboard (squeekboard): start, control and state. It appears by itself."""
 
 import asyncio
 import logging
+import os
 from collections.abc import Callable
 
 from ..process import run
@@ -18,6 +19,20 @@ class Keyboard:
 
     def __init__(self, publish: Callable[[str, str], None]) -> None:
         self._publish = publish
+        self._process: asyncio.subprocess.Process | None = None
+
+    async def restart(self) -> None:
+        """Start the keyboard. When it is already running, stop it first.
+
+        squeekboard remembers the output of a monitor that was away, and crashes when it uses that.
+        """
+        if self._process and self._process.returncode is None:
+            self._process.terminate()
+            await self._process.wait()
+        dark = {"GTK_THEME": "Adwaita:dark"}
+        self._process = await asyncio.create_subprocess_exec(
+            "squeekboard", env=os.environ | dark
+        )
 
     async def set_visible(self, visible: bool) -> None:
         """Show or hide the keyboard. After hiding, it appears again at the next text field."""

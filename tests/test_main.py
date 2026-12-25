@@ -71,7 +71,9 @@ async def test_run_connects_the_parts(fakes: SimpleNamespace) -> None:
     fakes.mqtt.publish.assert_called_once_with("url", "http://ha.test/page")
 
     kiosk_main.Keyboard.assert_called_once_with(fakes.mqtt.publish)
-    kiosk_main.Display.assert_called_once_with(fakes.options, fakes.mqtt.publish)
+    kiosk_main.Display.assert_called_once_with(
+        fakes.options, fakes.mqtt.publish, on_enabled=fakes.keyboard.restart
+    )
 
 
 async def test_run_without_a_broker(fakes: SimpleNamespace) -> None:

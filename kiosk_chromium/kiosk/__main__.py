@@ -36,9 +36,9 @@ async def run() -> None:
     mqtt = MqttClient(broker) if broker else None
     publish = mqtt.publish if mqtt else lambda _name, _value: None
 
-    # Display and on-screen keyboard
-    display = Display(options, publish)
+    # Display, with a new keyboard every time that its output is enabled
     keyboard = Keyboard(publish)
+    display = Display(options, publish, on_enabled=keyboard.restart)
     await display.configure()
     await display.turn_on()
 

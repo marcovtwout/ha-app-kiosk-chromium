@@ -23,6 +23,7 @@ class FakeDisplay:
         self.path.mkdir()
         self.commands: list[str] = []
         self.publish = Mock()
+        self.times_enabled = 0
         self.seconds = 0
         self.drops_out_after: list[int] = []
         self.works = True
@@ -44,6 +45,9 @@ class FakeDisplay:
             self.set("Off", "enabled")
         elif self.works:
             self.set("On", "enabled")
+
+    async def on_enabled(self) -> None:
+        self.times_enabled += 1
 
     async def sleep(self, _delay: float) -> None:
         self.seconds += 1
@@ -71,7 +75,7 @@ def make_display(fake: FakeDisplay, name: str = "HDMI-A-1") -> Display:
         display_rotation="90",
         display_scale="1.5",
     )
-    return Display(options, fake.publish)
+    return Display(options, fake.publish, on_enabled=fake.on_enabled)
 
 
 @pytest.fixture
@@ -103,6 +107,7 @@ def test_is_on_with_unknown_display(fake: FakeDisplay) -> None:
 async def test_configure(fake: FakeDisplay, display: Display) -> None:
     await display.configure()
     assert fake.commands == [CONFIGURE]
+    assert fake.times_enabled == 1
 
 
 async def test_turn_on_enables_the_output(fake: FakeDisplay, display: Display) -> None:
@@ -114,6 +119,7 @@ async def test_turn_on_from_standby(fake: FakeDisplay, display: Display) -> None
     fake.set("Off", "enabled")
     await display.turn_on()
     assert fake.commands == ["wlopm --on HDMI-A-1"]
+    assert fake.times_enabled == 0
 
 
 async def test_turn_on_again_when_the_monitor_drops_out(
@@ -122,6 +128,7 @@ async def test_turn_on_again_when_the_monitor_drops_out(
     fake.drops_out_after = [2]
     await display.turn_on()
     assert fake.commands == [CONFIGURE, CONFIGURE]
+    assert fake.times_enabled == 2
     assert display.is_on()
 
 

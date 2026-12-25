@@ -25,6 +25,32 @@ async def test_set_visible(
     )
 
 
+async def test_restart(monkeypatch: pytest.MonkeyPatch) -> None:
+    real_start = asyncio.create_subprocess_exec
+
+    def start_fake(program: str, env: dict[str, str]) -> Any:
+        assert program == "squeekboard"
+        assert env["GTK_THEME"] == "Adwaita:dark"
+        return real_start("sleep", "60")
+
+    monkeypatch.setattr(keyboard_module.asyncio, "create_subprocess_exec", start_fake)
+    keyboard = Keyboard(Mock())
+    await keyboard.restart()
+    first = keyboard._process
+    await keyboard.restart()
+    second = keyboard._process
+    assert first.returncode is not None
+    assert second.returncode is None
+
+    # After a crash there is nothing to stop.
+    second.kill()
+    await second.wait()
+    await keyboard.restart()
+    assert keyboard._process.returncode is None
+    keyboard._process.kill()
+    await keyboard._process.wait()
+
+
 async def test_watch(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:

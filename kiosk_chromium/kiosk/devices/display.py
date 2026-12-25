@@ -8,7 +8,7 @@ Only the kernel (/sys) tells whether the display is really on. A command that su
 
 import asyncio
 import logging
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from pathlib import Path
 
 from ..context import KioskError
@@ -25,9 +25,15 @@ STABLE_SECONDS = 3
 class Display:
     """The display from the options."""
 
-    def __init__(self, options: Options, publish: Callable[[str, str], None]) -> None:
+    def __init__(
+        self,
+        options: Options,
+        publish: Callable[[str, str], None],
+        on_enabled: Callable[[], Awaitable[None]],
+    ) -> None:
         self._options = options
         self._publish = publish
+        self._on_enabled = on_enabled  # called every time that the output is enabled
         self._lock = asyncio.Lock()  # turning on and off wait for each other
         self._last_on: bool | None = None  # the last known state; None: not known yet
         self._wanted_on = True  # what the last command asked for
@@ -57,6 +63,7 @@ class Display:
             *("--transform", options.display_rotation),
             *("--scale", options.display_scale),
         )
+        await self._on_enabled()
 
     async def turn_on(self) -> None:
         """Turn the display on, and check until it stays on.
