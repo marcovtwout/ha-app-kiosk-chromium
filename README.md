@@ -1,14 +1,14 @@
-# Kiosk Chromium
+# Home Assistant App: Kiosk Chromium
 
-A Home Assistant app that shows dashboards on a touchscreen connected to your Home Assistant device.
+Run the Chromium browser on the Home Assistant device you already use, and show your dashboards on a
+touchscreen connected to it.
 
-> Under development, not ready for use yet.
+## Features
 
-## Apps
-
-- [Kiosk Chromium](./kiosk_chromium)
-
-Home Assistant documentation about apps: <https://contributors.home-assistant.io/apps/>
+- Full Chromium browser: dashboards, dialogs and camera streams work like on a computer
+- On-screen keyboard that appears when you touch a text field
+- Entities in Home Assistant for your automations: turn the display off at night, or show the camera when
+  someone rings the doorbell
 
 ## Requirements
 
@@ -33,10 +33,11 @@ Home Assistant documentation about apps: <https://contributors.home-assistant.io
 
 See [DOCS.md](./kiosk_chromium/DOCS.md) for the options, the entities and examples of automations.
 
-## Credits and history
+## Credits
 
 - Author: Marco van 't Wout
-- Started from the [Home Assistant example app](https://github.com/home-assistant/apps-example)
+- Inspiration: [TouchKio](https://github.com/leukipp/touchkio) and
+  [HAOS-kiosk](https://github.com/puterboy/HAOS-kiosk)
 
 ## License
 
