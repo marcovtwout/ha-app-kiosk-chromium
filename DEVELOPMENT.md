@@ -1,0 +1,63 @@
+# Development
+
+How to check and build the app, and how it works. See the [README](./README.md) for the installation, and
+[DOCS.md](./kiosk_chromium/DOCS.md) for the use.
+
+## Checks and build
+
+You need [uv](https://docs.astral.sh/uv/) and Docker. Run these commands in the root of the repository:
+
+```sh
+uv venv --python 3.14 && uv pip install --group dev
+.venv/bin/ruff check && .venv/bin/ruff format --check && .venv/bin/pytest
+docker build kiosk_chromium
+```
+
+See the [Home Assistant documentation](https://contributors.home-assistant.io/apps/) for apps in general.
+
+## Architecture
+
+### Tech stack
+
+- [Chromium](https://www.chromium.org/): the browser
+- [labwc](https://labwc.github.io/): Wayland compositor, for the display, touch and windows
+- [squeekboard](https://gitlab.gnome.org/World/Phosh/squeekboard): the on-screen keyboard
+- Python: starts and controls the other parts, and talks to Home Assistant over MQTT
+
+### Start
+
+1. [`run.sh`](./kiosk_chromium/rootfs/run.sh) prepares everything as root: it reads the options, waits for
+   the display, and gives the user `kiosk` access to the hardware.
+2. labwc runs as the user `kiosk`, and starts the Python code. When Python stops, labwc and the app stop too.
+3. Python turns on the display, starts the keyboard, waits for Home Assistant and starts Chromium.
+4. With an MQTT broker, Python adds the entities to Home Assistant.
+
+### Python code
+
+The code is in [`kiosk`](./kiosk_chromium/kiosk). `__main__` starts all parts in order and connects them to each other:
+
+- `mqtt`: the entities in Home Assistant, and the connection with the broker
+- `commands`: runs a command from Home Assistant
+- `chromium`: starts the browser, and controls its tab with the DevTools protocol
+- `devices`: one module for each device
+
+A device publishes its own state. It keeps watching that state, because it can also change by itself.
+
+The packages `mqtt`, `chromium` and `devices` do not know each other. The display and the keyboard do not either.
+
+The name of an entity, such as `display`, has to be the same in three places: in `mqtt/discovery.py`, in
+`commands.py`, and where its state is published.
+
+### Permissions
+
+The app asks Home Assistant for these permissions:
+
+| Permission                       | Reason                                                                  |
+| -------------------------------- | ----------------------------------------------------------------------- |
+| Host network                     | To notice when input devices reconnect                                  |
+| Graphics and input devices, udev | To use the display and the touchscreen                                  |
+| Audio                            | To play sound, such as of cameras                                       |
+| MQTT service                     | To get the login of the broker, so the user does not have to fill it in |
+
+Chromium runs in its own sandbox and not as administrator (root). Python controls it over a pipe, so there
+is no network port for that.

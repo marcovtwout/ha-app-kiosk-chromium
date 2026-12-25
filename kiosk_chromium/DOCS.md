@@ -113,6 +113,11 @@ Good to know:
 When something goes wrong, check the log of the app first. For a bug or a question,
 [open an issue on GitHub](https://github.com/marcovtwout/ha-app-kiosk-chromium/issues) and add the log.
 
+## Development
+
+See [DEVELOPMENT.md](https://github.com/marcovtwout/ha-app-kiosk-chromium/blob/main/DEVELOPMENT.md)
+for how the app works, and why it needs its permissions.
+
 ## License
 
 [Apache License 2.0](https://github.com/marcovtwout/ha-app-kiosk-chromium/blob/main/LICENSE)

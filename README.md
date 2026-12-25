@@ -33,6 +33,10 @@ touchscreen connected to it.
 
 See [DOCS.md](./kiosk_chromium/DOCS.md) for the options, the entities and examples of automations.
 
+## Development
+
+See [DEVELOPMENT.md](./DEVELOPMENT.md) for how to check and build the app, and how it works.
+
 ## Credits
 
 - Author: Marco van 't Wout
