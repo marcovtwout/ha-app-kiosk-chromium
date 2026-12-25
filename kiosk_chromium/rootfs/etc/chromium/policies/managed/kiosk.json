@@ -9,5 +9,8 @@
   "PromotionsEnabled": false,
   "DefaultBrowserSettingEnabled": false,
   "TranslateEnabled": false,
-  "AutoplayAllowed": true
+  "AutoplayAllowed": true,
+  "PrintingEnabled": false,
+  "AllowFileSelectionDialogs": false,
+  "DownloadRestrictions": 3
 }
