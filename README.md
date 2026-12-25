@@ -10,6 +10,26 @@ A Home Assistant app that shows dashboards on a touchscreen connected to your Ho
 
 Home Assistant documentation about apps: <https://contributors.home-assistant.io/apps/>
 
+## Requirements
+
+- Home Assistant OS on recommended hardware, such as a
+  [Raspberry Pi 4 or 5](https://www.home-assistant.io/installation/raspberrypi).
+- Only 64-bit ARM devices (`aarch64`) for now. Support for `amd64`, such as an Intel NUC, is planned.
+- A monitor on HDMI, and a touchscreen on USB. A mouse also works.
+
+## Installation
+
+1. Add this repository to Home Assistant with this button:
+
+   [![Open your Home Assistant instance and show the dialog to add this repository.][add-badge]][add]
+
+   Or go to **Settings** > **Apps** > **Install app**, select **Repositories** in the menu at the top right,
+   and add `https://github.com/marcovtwout/ha-app-kiosk-chromium`.
+2. Install **Kiosk Chromium**.
+3. Set up the kiosk: see [How to use](./kiosk_chromium/DOCS.md#how-to-use).
+
+See [DOCS.md](./kiosk_chromium/DOCS.md) for the options.
+
 ## Credits and history
 
 - Author: Marco van 't Wout
@@ -18,3 +38,6 @@ Home Assistant documentation about apps: <https://contributors.home-assistant.io
 ## License
 
 [Apache License 2.0](./LICENSE)
+
+[add-badge]: https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg
+[add]: https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fmarcovtwout%2Fha-app-kiosk-chromium
