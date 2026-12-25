@@ -33,6 +33,9 @@ def build_flags(url: str) -> list[str]:
         "--no-first-run",
         "--noerrdialogs",
         "--hide-crash-restore-bubble",
+        # Touchscreen: no scrollbars, and no zooming by accident.
+        "--hide-scrollbars",
+        "--disable-pinch",
         # A container has little shared memory.
         "--disable-dev-shm-usage",
     ]
