@@ -45,7 +45,7 @@ See [DEVELOPMENT.md](./DEVELOPMENT.md) for how to check and build the app, and h
 
 ## License
 
-[Apache License 2.0](./LICENSE)
+[MIT License](./LICENSE)
 
 [add-badge]: https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg
 [add]: https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fmarcovtwout%2Fha-app-kiosk-chromium

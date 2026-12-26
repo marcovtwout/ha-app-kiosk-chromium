@@ -120,4 +120,4 @@ for how the app works, and why it needs its permissions.
 
 ## License
 
-[Apache License 2.0](https://github.com/marcovtwout/ha-app-kiosk-chromium/blob/main/LICENSE)
+[MIT License](https://github.com/marcovtwout/ha-app-kiosk-chromium/blob/main/LICENSE)
