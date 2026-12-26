@@ -51,6 +51,24 @@ async def test_restart(monkeypatch: pytest.MonkeyPatch) -> None:
     await keyboard._process.wait()
 
 
+async def test_report_only_when_it_stays_visible(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """squeekboard shows itself for a moment at every start."""
+    monkeypatch.setattr(keyboard_module, "VISIBLE_SECONDS", 0.01)
+    publish = Mock()
+    keyboard = Keyboard(publish)
+
+    keyboard._report(True)
+    keyboard._report(False)
+    await asyncio.sleep(0.05)
+    assert publish.mock_calls == [call("keyboard", "OFF")]
+
+    keyboard._report(True)
+    await asyncio.sleep(0.05)
+    assert publish.mock_calls == [call("keyboard", "OFF"), call("keyboard", "ON")]
+
+
 async def test_watch(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
@@ -70,10 +88,12 @@ async def test_watch(
         return real_start("printf", "%s\\n", *lines, **options)
 
     monkeypatch.setattr(keyboard_module.asyncio, "create_subprocess_exec", start_fake)
-    publish = Mock()
-    await Keyboard(publish).watch()
-    states = ["OFF", "OFF", "ON", "OFF", "ON", "OFF"]
-    assert publish.mock_calls == [call("keyboard", state) for state in states]
+    keyboard = Keyboard(Mock())
+    report = Mock()
+    monkeypatch.setattr(keyboard, "_report", report)
+    await keyboard.watch()
+    states = [False, False, True, False, True, False]
+    assert report.mock_calls == [call(state) for state in states]
     assert caplog.messages == [
         "The on-screen keyboard is not running",
         "The on-screen keyboard has started",

@@ -13,6 +13,8 @@ log = logging.getLogger(__name__)
 NAME = "sm.puri.OSK0"
 PATH = "/sm/puri/OSK0"
 
+VISIBLE_SECONDS = 1
+
 
 class Keyboard:
     """The on-screen keyboard."""
@@ -20,6 +22,7 @@ class Keyboard:
     def __init__(self, publish: Callable[[str, str], None]) -> None:
         self._publish = publish
         self._process: asyncio.subprocess.Process | None = None
+        self._report_later: asyncio.TimerHandle | None = None
 
     async def restart(self) -> None:
         """Start the keyboard. When it is already running, stop it first.
@@ -46,6 +49,20 @@ class Keyboard:
             f"boolean:{str(visible).lower()}",
         )
 
+    def _report(self, visible: bool) -> None:
+        """Tell Home Assistant whether the keyboard is visible.
+
+        squeekboard shows itself for a moment at every start, so "visible" only counts when it stays.
+        """
+        if self._report_later:
+            self._report_later.cancel()
+        if visible:
+            self._report_later = asyncio.get_running_loop().call_later(
+                VISIBLE_SECONDS, self._publish, "keyboard", "ON"
+            )
+        else:
+            self._publish("keyboard", "OFF")
+
     async def watch(self) -> None:
         """Follow the keyboard, also when it appears or disappears by itself."""
         process = await asyncio.create_subprocess_exec(
@@ -54,13 +71,13 @@ class Keyboard:
         )
         async for line in process.stdout:
             if b"'Visible': <true>" in line:
-                self._publish("keyboard", "ON")
+                self._report(True)
             elif b"'Visible': <false>" in line:
-                self._publish("keyboard", "OFF")
+                self._report(False)
             elif b"is owned by" in line:
                 log.info("The on-screen keyboard has started")
-                self._publish("keyboard", "OFF")
+                self._report(False)
             elif b"does not have an owner" in line:
                 log.info("The on-screen keyboard is not running")
-                self._publish("keyboard", "OFF")
+                self._report(False)
         log.warning("Cannot follow the on-screen keyboard any more")
