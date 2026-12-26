@@ -19,7 +19,8 @@ def build_flags(url: str) -> list[str]:
 
     Settings that Chromium has an official policy for are in
     rootfs/etc/chromium/policies/managed/kiosk.json: questions and bars that make no sense
-    on a kiosk, and sound without a touch. https://chromeenterprise.google/policies/
+    on a kiosk, sound without a touch, and no contact with Google.
+    https://chromeenterprise.google/policies/
     """
     return [
         *window_flags(url),
@@ -40,4 +41,7 @@ def build_flags(url: str) -> list[str]:
         "--disable-pinch",
         # A container has little shared memory.
         "--disable-dev-shm-usage",
+        # No contact with Google: no updates of parts of Chromium, and no check for an account.
+        "--disable-component-update",
+        "--enable-features=SkipListAccountsWithoutGaiaCookies",
     ]

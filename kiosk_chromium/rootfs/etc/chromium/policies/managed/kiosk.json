@@ -12,5 +12,12 @@
   "AutoplayAllowed": true,
   "PrintingEnabled": false,
   "AllowFileSelectionDialogs": false,
-  "DownloadRestrictions": 3
+  "DownloadRestrictions": 3,
+  "AutofillAddressEnabled": false,
+  "AutofillCreditCardEnabled": false,
+  "BrowserNetworkTimeQueriesEnabled": false,
+  "ComponentUpdatesEnabled": false,
+  "DefaultSearchProviderEnabled": false,
+  "SafeBrowsingProtectionLevel": 0,
+  "SpellcheckEnabled": false
 }

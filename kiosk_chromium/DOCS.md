@@ -107,6 +107,8 @@ Good to know:
   [`kiosk.json`](https://github.com/marcovtwout/ha-app-kiosk-chromium/blob/main/kiosk_chromium/rootfs/etc/chromium/policies/managed/kiosk.json)
   and [`flags.py`](https://github.com/marcovtwout/ha-app-kiosk-chromium/blob/main/kiosk_chromium/kiosk/chromium/flags.py)
   for the full list.
+- Chromium functions that contact Google are disabled. This also turns off Safe Browsing and the updates
+  of the list of revoked certificates, so only open sites that you trust.
 
 ## Support
 
