@@ -3,6 +3,20 @@
 How to check and build the app, and how it works. See the [README](./README.md) for the installation, and
 [DOCS.md](./kiosk_chromium/DOCS.md) for the use.
 
+## Design choices
+
+- **Follow Home Assistant:** Home Assistant OS on a Raspberry Pi, a common touchscreen, and the current best
+  practices for apps.
+- **Quality dependencies:** use existing components that are proven and of good quality.
+- **Build little:** connect these components, and only write code where it is really needed.
+- **Stay close to the defaults:** keep the app generic, without personal preferences.
+- **Few options:** only what a kiosk needs. The theme, for example, is a setting of Home Assistant.
+- **MQTT control:** Home Assistant creates the entities from messages of the app. That needs no integration.
+- **No hardcoded password:** the user logs in on the touchscreen. The app only keeps the profile of Chromium.
+- **Policies before flags:** Chromium documents its policies
+  ([`kiosk.json`](./kiosk_chromium/rootfs/etc/chromium/policies/managed/kiosk.json)), but its flags
+  ([`flags.py`](./kiosk_chromium/kiosk/chromium/flags.py)) can disappear without notice.
+
 ## Checks and build
 
 You need [uv](https://docs.astral.sh/uv/) and Docker. Run these commands in the root of the repository:
