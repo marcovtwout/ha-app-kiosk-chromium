@@ -70,6 +70,9 @@ class Display:
 
         Some monitors disconnect once more while they wake up, and labwc then disables the output.
         Turning the display on once is not enough for those.
+
+        Report the display as soon as it is on, and not at the end: the switch in Home Assistant jumps
+        back when it gets no answer within 2 seconds.
         """
         async with self._lock:
             self._wanted_on = True
@@ -77,13 +80,17 @@ class Display:
             for _ in range(ATTEMPTS):
                 if self.is_on():
                     stable += 1
-                    if stable == STABLE_SECONDS:
-                        self._report(True)
-                        return
                 else:
                     stable = 0
                     await self._try_to_turn_on()
+
+                if self.is_on():
+                    self._report(True)
+                if stable == STABLE_SECONDS:
+                    return
                 await asyncio.sleep(1)
+
+            self._report(self.is_on())
             raise KioskError(
                 f"Display {self._options.display_device} did not turn on after {ATTEMPTS} attempts"
             )

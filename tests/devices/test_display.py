@@ -132,6 +132,16 @@ async def test_turn_on_again_when_the_monitor_drops_out(
     assert display.is_on()
 
 
+async def test_turn_on_reports_at_once(fake: FakeDisplay, display: Display) -> None:
+    """The switch in Home Assistant does not wait until the display is stable."""
+    seconds = []
+    fake.publish.side_effect = lambda *_state: seconds.append(fake.seconds)
+    fake.drops_out_after = [1]
+    await display.turn_on()
+    fake.publish.assert_called_once_with("display", "ON")
+    assert seconds == [0]
+
+
 async def test_turn_on_again_when_a_command_fails(
     fake: FakeDisplay, display: Display
 ) -> None:
@@ -146,6 +156,7 @@ async def test_turn_on_gives_up(fake: FakeDisplay, display: Display) -> None:
     with pytest.raises(KioskError, match="did not turn on after 20 attempts"):
         await display.turn_on()
     assert len(fake.commands) == 20
+    fake.publish.assert_called_once_with("display", "OFF")
 
 
 async def test_turn_off(
