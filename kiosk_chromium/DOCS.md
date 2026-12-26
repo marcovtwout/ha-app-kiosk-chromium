@@ -13,10 +13,18 @@ After the installation, you set up the kiosk once:
 1. Check the start URL on the **Configuration** tab. See [Configuration](#configuration).
 2. Connect the monitor and the touchscreen, and start the app. Stop other kiosk apps first: only one
    app can use the display.
-3. Log in on the touchscreen. The keyboard appears when you touch a text field.
+3. Log in on the touchscreen.
 4. Turn on **Start on boot** when everything works.
 
-You stay logged in after a restart. Swipe right to go back to the previous page.
+You stay logged in after a restart.
+
+### Touch
+
+These gestures work on the touchscreen:
+
+- Swipe right to go back to the previous page.
+- Touch a text field to show the on-screen keyboard.
+- Touch the screen to wake the display.
 
 ## Configuration
 
@@ -100,6 +108,8 @@ Good to know:
 
 ## Known issues and limitations
 
+- When you are stuck on a page, swipe right to go back. If that does not help, restart the app or press
+  the Home button from the MQTT integration.
 - Connect a mouse, keyboard or touchscreen before you start the app. Home Assistant only gives access to
   devices that are there at the start.
 - Functions of Chromium that make no sense on a kiosk are turned off, such as printing, downloading and
