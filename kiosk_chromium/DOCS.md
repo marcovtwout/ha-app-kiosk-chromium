@@ -133,6 +133,8 @@ Good to know:
   for the full list.
 - Chromium functions that contact Google are disabled. This also turns off Safe Browsing and the updates
   of the list of revoked certificates, so only open sites that you trust.
+- On a Raspberry Pi 5, the app uses about 500 MB of memory and 1% of the processor on average. A live
+  H.264 camera adds about 200 MB and 10%. Home Assistant itself already needs 2 GB.
 
 ## Support
 

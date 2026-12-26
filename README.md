@@ -13,7 +13,8 @@ touchscreen connected to it.
 ## Requirements
 
 - Home Assistant OS on recommended hardware, such as a
-  [Raspberry Pi 4 or 5](https://www.home-assistant.io/installation/raspberrypi).
+  [Raspberry Pi 4 or 5](https://www.home-assistant.io/installation/raspberrypi). At least 3 GB of memory is
+  recommended.
 - Only 64-bit ARM devices (`aarch64`) for now. Support for `amd64`, such as an Intel NUC, is planned.
 - A monitor on HDMI, and a touchscreen on USB. A mouse also works.
 - Optional: an MQTT broker, such as the
