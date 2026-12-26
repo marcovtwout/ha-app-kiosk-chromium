@@ -26,6 +26,20 @@ These gestures work on the touchscreen:
 - Touch a text field to show the on-screen keyboard.
 - Touch the screen to wake the display.
 
+### Settings in Home Assistant
+
+You choose these settings in the
+[profile](https://www.home-assistant.io/docs/configuration/user-configuration/#about-your-account-profile)
+of the user that is logged in on the kiosk:
+
+- Theme: the automatic theme is dark on the kiosk
+- Default dashboard: the first page of the kiosk, unless the option `start_url` opens another one
+- Always hide the sidebar: under "This browser", so it only applies to the kiosk
+- Language: also applies to dates and numbers
+
+The other settings apply to every device of that user. Create a separate user for the kiosk if you want
+other settings there than on your phone or computer.
+
 ## Configuration
 
 The **Configuration** tab explains which values you can use.
