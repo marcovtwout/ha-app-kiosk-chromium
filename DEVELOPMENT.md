@@ -15,6 +15,19 @@ docker build kiosk_chromium
 
 See the [Home Assistant documentation](https://contributors.home-assistant.io/apps/) for apps in general.
 
+## Chromium updates
+
+Chromium and the other packages come from Alpine Linux. See the
+[list of packages](https://pkgs.alpinelinux.org/packages?name=chromium&branch=v3.24&arch=aarch64) for its
+current version of Chromium.
+
+1. Raise `version` in [`config.yaml`](./kiosk_chromium/config.yaml) and describe it in
+   [`CHANGELOG.md`](./kiosk_chromium/CHANGELOG.md). The build of a new version always installs the newest packages.
+2. Test the app on a device: the display, touch, the keyboard and a camera.
+
+For a newer version of Alpine Linux, also change `BUILD_FROM` in the [`Dockerfile`](./kiosk_chromium/Dockerfile).
+That also brings new versions of labwc and squeekboard.
+
 ## Architecture
 
 ### Tech stack
