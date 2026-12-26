@@ -33,6 +33,8 @@ def build_flags(url: str) -> list[str]:
         "--no-first-run",
         "--noerrdialogs",
         "--hide-crash-restore-bubble",
+        # Dark, for pages that follow the system. Home Assistant does with its automatic theme.
+        "--force-dark-mode",
         # Touchscreen: no scrollbars, and no zooming by accident.
         "--hide-scrollbars",
         "--disable-pinch",
