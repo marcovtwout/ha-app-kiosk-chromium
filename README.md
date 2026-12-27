@@ -3,6 +3,11 @@
 Run the Chromium browser on the Home Assistant device you already use, and show your dashboards on a
 touchscreen connected to it.
 
+<!-- TODO for 1.0: add the screenshot. -->
+> _Screenshot of a dashboard on the kiosk_
+
+<sub>My setup: a Raspberry Pi 5 running Home Assistant, connected to a wall-mounted touchscreen (iiyama ProLite T2455MSC-B2)</sub>
+
 ## Features
 
 - Full Chromium browser: dashboards, dialogs and camera streams work like on a computer
