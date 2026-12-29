@@ -3,10 +3,9 @@
 Run the Chromium browser on the Home Assistant device you already use, and show your dashboards on a
 touchscreen connected to it.
 
-<!-- TODO for 1.0: add the screenshot. -->
-> _Screenshot of a dashboard on the kiosk_
-
-<sub>My setup: a Raspberry Pi 5 running Home Assistant, connected to a wall-mounted touchscreen (iiyama ProLite T2455MSC-B2)</sub>
+> <img width="576" height="342" alt="image" src="https://github.com/user-attachments/assets/068c0b38-e91a-4047-b64f-565b9166a702" />
+>
+> <sub>My setup: a Raspberry Pi 5 running Home Assistant, connected to a wall-mounted touchscreen (iiyama ProLite T2455MSC-B2)</sub>
 
 ## Features
 
